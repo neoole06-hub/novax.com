@@ -1,0 +1,3052 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOVA X — Automated Intelligence for MT4 & MT5</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#060911',
+            glass: '#0d1322',
+            glassLight: '#131c31',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060911;
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(17, 25, 45, 0.85) 0%, rgba(13, 19, 34, 0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(12px);
+    }
+    .hero-glow {
+      background: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.22) 0%, rgba(6, 9, 17, 0) 68%);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.03); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-blue-500/30 selection:text-blue-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[90] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Firebase Status Banner (Shown when live Firebase config is not yet saved) -->
+  <div id="firebase-status-banner" class="hidden bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs text-amber-200">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="database" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+        <span><strong>Interactive Preview Mode:</strong> All screens, logins, mentor approvals, keys, and signals work right now. Connect Firebase anytime for cloud sync.</span>
+      </div>
+      <button onclick="openFirebaseConfigModal()" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px] hover:bg-amber-400 transition-colors">
+        Connect Firebase
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Ecosystem Switcher Bar -->
+  <div id="ecosystem-switcher" class="sticky top-0 z-40 bg-[#050810]/95 backdrop-blur-md border-b border-white/[0.08] px-3 py-2">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <button onclick="switchEcosystemView('public')" id="eco-btn-public" class="eco-pill px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 bg-blue-600 text-white shadow-sm shadow-blue-600/30">
+          <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+          <span>Public Site</span>
+        </button>
+
+        <button onclick="switchEcosystemView('owner')" id="eco-btn-owner" class="eco-pill px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/[0.06]">
+          <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Owner Admin</span>
+          <span id="owner-pending-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">0</span>
+        </button>
+
+        <button onclick="switchEcosystemView('mentor')" id="eco-btn-mentor" class="eco-pill px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/[0.06]">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-blue-400"></i>
+          <span>Mentor Portal</span>
+        </button>
+
+        <button onclick="switchEcosystemView('client')" id="eco-btn-client" class="eco-pill px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/[0.06]">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>NOVA X App</span>
+        </button>
+      </div>
+
+      <div class="hidden md:flex items-center gap-2 shrink-0 text-[11px] text-slate-400">
+        <span>Session: <strong id="top-active-mentor-name" class="text-slate-200">Guest</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: PUBLIC WEBSITE (LANDING + REGISTER MENTOR + SIGN IN)          -->
+  <!-- ===================================================================== -->
+  <div id="view-public" class="ecosystem-view flex-1 flex flex-col hero-glow">
+    <!-- Public Header -->
+    <header class="max-w-6xl w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchEcosystemView('public')">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-600/25 border border-white/15">
+          <i data-lucide="bot" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="leading-tight">
+          <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white block">NOVA X</span>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400 block">CLOUD PRO</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-4">
+        <button onclick="openSignInModal('mentor')" class="text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-2.5 py-2 transition-colors">
+          Sign in
+        </button>
+        <button onclick="openMentorRegisterModal()" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full glass-pill hover:bg-white/[0.08] text-xs font-semibold text-slate-200 transition-all">
+          <span>Register as Mentor</span>
+          <span>→</span>
+        </button>
+        <button onclick="switchEcosystemView('client')" class="px-4 sm:px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/25 transition-all">
+          Get started
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-16">
+      <section class="text-center max-w-2xl mx-auto space-y-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-pill text-xs font-semibold text-blue-300">
+          <span class="text-blue-400">✦</span>
+          <span>Automated intelligence for MT4 & MT5</span>
+        </div>
+
+        <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.08]">
+          Trade smarter with <span class="bg-gradient-to-r from-blue-400 via-blue-500 to-indigo-400 bg-clip-text text-transparent">NOVA X</span>
+        </h1>
+
+        <p class="text-sm sm:text-lg text-slate-400 leading-relaxed max-w-xl mx-auto">
+          A liquid, glass-precise trading companion. Connect your account, deploy bots in seconds, and let the signals do the heavy lifting — <strong class="text-slate-200 font-semibold">24/7</strong>.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 max-w-md mx-auto">
+          <button onclick="showToast('Android APK Ready', 'Downloading NOVA-X-v3.0.apk...', 'success')" class="w-full py-3.5 px-6 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-blue-600/30 transition-all">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download Android</span>
+          </button>
+
+          <button onclick="switchEcosystemView('client')" class="w-full py-3.5 px-6 rounded-2xl bg-blue-600/90 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-blue-600/20 transition-all">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span>iOS Web App</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+          <button onclick="openMentorRegisterModal()" class="w-full py-3 px-5 rounded-2xl glass-pill hover:bg-white/[0.08] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all">
+            <span>Register as Mentor</span>
+            <span>→</span>
+          </button>
+          <button onclick="openSignInModal('mentor')" class="w-full py-3 px-5 rounded-2xl glass-pill hover:bg-white/[0.08] text-slate-300 hover:text-white font-semibold text-sm transition-all">
+            Login
+          </button>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 pt-1">
+          <a href="#telegram" onclick="event.preventDefault(); showToast('Telegram Channel', 'Opening @NovaXCloudOfficial...', 'success')" class="px-4 py-2 rounded-full glass-pill hover:bg-white/[0.08] text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition-all">
+            <i data-lucide="send" class="w-3.5 h-3.5 text-blue-400"></i>
+            <span>Telegram</span>
+          </a>
+          <a href="#tiktok" onclick="event.preventDefault(); showToast('TikTok Showcase', 'Opening @novax.trading...', 'success')" class="px-4 py-2 rounded-full glass-pill hover:bg-white/[0.08] text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition-all">
+            <i data-lucide="music-2" class="w-3.5 h-3.5 text-blue-400"></i>
+            <span>TikTok</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Live Showcase Card -->
+      <section class="max-w-xl mx-auto">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-6 relative overflow-hidden">
+          <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent"></div>
+
+          <div class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-b from-blue-500/20 to-indigo-900/30 border border-blue-400/30 flex items-center justify-center shadow-inner animate-pulse-glow">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-600/40">
+              <i data-lucide="cpu" class="w-9 h-9 text-white"></i>
+            </div>
+          </div>
+
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-[11px] font-bold uppercase tracking-widest text-blue-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>LIVE</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+              Your desk. Your rules.<br />Automated.
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md mx-auto">
+              Pair with MT4/MT5, activate a strategy, and monitor performance from a beautifully minimal dashboard.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <div class="p-3 rounded-2xl bg-[#070b15]/90 border border-white/[0.07]">
+              <div class="font-display font-extrabold text-sm sm:text-base text-white">24/7</div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">UPTIME</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-[#070b15]/90 border border-white/[0.07]">
+              <div class="font-display font-extrabold text-sm sm:text-base text-blue-400">&lt;50ms</div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">SIGNAL</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-[#070b15]/90 border border-white/[0.07]">
+              <div class="font-display font-extrabold text-sm sm:text-base text-emerald-400">1-tap</div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">DEPLOY</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Glass Feature Cards -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="w-11 h-11 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
+            <i data-lucide="bot" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg text-white">Autonomous EAs</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Battle-tested bots that trade with discipline, not emotion.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="w-11 h-11 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
+            <i data-lucide="activity" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg text-white">Real-time signals</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Multi-timeframe analysis piped straight to your terminal.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="w-11 h-11 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg text-white">Bank-grade security</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Device-bound licenses and encrypted broker credentials.
+          </p>
+        </div>
+      </section>
+
+      <!-- Three Steps Section -->
+      <section class="space-y-8">
+        <div class="text-center space-y-2">
+          <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-400">THREE STEPS</span>
+          <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-white">
+            From download to first trade in minutes.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="glass-card rounded-3xl p-6 space-y-3">
+            <div class="font-display text-4xl font-extrabold text-blue-500">01</div>
+            <h3 class="font-display font-bold text-lg text-white">Install the app</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Grab the NOVA X app on any device — native Android APK or instant iOS Web App.
+            </p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 space-y-3">
+            <div class="font-display text-4xl font-extrabold text-blue-500">02</div>
+            <h3 class="font-display font-bold text-lg text-white">Enter your key</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Activate with your device-bound license issued by an approved NOVA X Mentor.
+            </p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 space-y-3">
+            <div class="font-display text-4xl font-extrabold text-blue-500">03</div>
+            <h3 class="font-display font-bold text-lg text-white">Go live</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Pick a strategy, link your MT4/MT5 account, and let the bot run 24/7.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ready When You Are CTA Card -->
+      <section class="max-w-xl mx-auto">
+        <div class="glass-card rounded-3xl p-8 text-center space-y-5">
+          <h2 class="font-display text-3xl font-extrabold text-white leading-tight">
+            Ready when you are.
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto leading-relaxed">
+            Install NOVA X, plug in your license, and step into automated trading with confidence.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button onclick="switchEcosystemView('client')" class="w-full sm:w-auto px-7 py-3.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/30 transition-all">
+              Get the app
+            </button>
+            <button onclick="openMentorRegisterModal()" class="w-full sm:w-auto px-7 py-3.5 rounded-full glass-pill hover:bg-white/[0.08] text-white font-bold text-sm transition-all">
+              Register as Mentor
+            </button>
+          </div>
+          <div class="flex items-center justify-center gap-4 text-[11px] text-slate-500 pt-1">
+            <span>• No installation fees</span>
+            <span>• Cancel anytime</span>
+            <span>• Works everywhere</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ Accordion -->
+      <section class="max-w-2xl mx-auto space-y-6">
+        <div class="text-center space-y-1">
+          <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-400">FAQ</span>
+          <h2 class="font-display text-3xl font-extrabold text-white">Questions, answered.</h2>
+        </div>
+
+        <div class="space-y-3" id="faq-accordion">
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(0)" class="w-full px-5 py-4 text-left flex items-center justify-between gap-3 font-semibold text-sm text-white">
+              <span>Do I need a VPS to run my bots?</span>
+              <i data-lucide="chevron-up" id="faq-icon-0" class="w-4 h-4 text-slate-400 transition-transform"></i>
+            </button>
+            <div id="faq-body-0" class="px-5 pb-4 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              No. NOVA X streams your mentor's cloud-hosted bot straight to your mobile device — no rented Windows VPS or PC required.
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(1)" class="w-full px-5 py-4 text-left flex items-center justify-between gap-3 font-semibold text-sm text-white">
+              <span>Which brokers are supported?</span>
+              <i data-lucide="chevron-down" id="faq-icon-1" class="w-4 h-4 text-slate-400 transition-transform"></i>
+            </button>
+            <div id="faq-body-1" class="hidden px-5 pb-4 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Any broker offering MetaTrader 4 (MT4) or MetaTrader 5 (MT5) accounts is supported, including Exness, Deriv, XM, IC Markets, HFM, and Vantage.
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(2)" class="w-full px-5 py-4 text-left flex items-center justify-between gap-3 font-semibold text-sm text-white">
+              <span>How do I become an approved Mentor on NOVA X?</span>
+              <i data-lucide="chevron-down" id="faq-icon-2" class="w-4 h-4 text-slate-400 transition-transform"></i>
+            </button>
+            <div id="faq-body-2" class="hidden px-5 pb-4 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Click "Register as Mentor", submit your trading brand details, and once the Platform Owner approves your application in the Owner Admin portal, you gain full access to host EAs, issue keys, and broadcast copy-trade signals.
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(3)" class="w-full px-5 py-4 text-left flex items-center justify-between gap-3 font-semibold text-sm text-white">
+              <span>How secure is my broker connection?</span>
+              <i data-lucide="chevron-down" id="faq-icon-3" class="w-4 h-4 text-slate-400 transition-transform"></i>
+            </button>
+            <div id="faq-body-3" class="hidden px-5 pb-4 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              All license keys are device-bound and broker credentials are encrypted end-to-end. You retain full withdrawal control and can pause your robot with one tap at any time.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Public Footer -->
+    <footer class="border-t border-white/[0.07] bg-[#04070e] py-10 px-4 sm:px-6 mt-auto">
+      <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center">
+              <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+            </div>
+            <span class="font-display font-extrabold text-sm text-white">NOVA X</span>
+          </div>
+          <p class="text-xs text-slate-500">Automated intelligence trading solutions for modern mentors & traders.</p>
+        </div>
+        <div class="flex flex-wrap gap-6 text-xs text-slate-400">
+          <button onclick="switchEcosystemView('owner')" class="hover:text-white">Owner Admin</button>
+          <button onclick="switchEcosystemView('mentor')" class="hover:text-white">Mentor Portal</button>
+          <button onclick="switchEcosystemView('client')" class="hover:text-white">Client App</button>
+          <button onclick="openMentorRegisterModal()" class="hover:text-white">Register as Mentor</button>
+        </div>
+      </div>
+      <div class="max-w-5xl mx-auto pt-6 mt-6 border-t border-white/[0.05] text-[11px] text-slate-600">
+        © 2026 NOVA X Cloud Platform. All rights reserved.
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: SUPER ADMIN / OWNER PORTAL (APPROVE NEW MENTORS & QUOTAS)     -->
+  <!-- ===================================================================== -->
+  <div id="view-owner" class="ecosystem-view hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Owner Auth Lock Screen -->
+    <div id="owner-locked-screen" class="max-w-md mx-auto my-8 glass-card rounded-3xl p-6 sm:p-7 space-y-5 border border-amber-500/25">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <i data-lucide="lock" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">OWNER AUTHENTICATION</span>
+          <h2 class="font-display text-xl font-extrabold text-white">Owner Portal Sign In</h2>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Sign in with your Owner email and password to approve or decline mentor registrations and manage license quotas.
+      </p>
+
+      <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200 space-y-1">
+        <div class="font-bold">Owner Credentials:</div>
+        <div>Email: <code class="font-mono">neoole06@gmail.com</code></div>
+        <div>Password: <code class="font-mono">Kerileng#14</code></div>
+      </div>
+
+      <form onsubmit="handleOwnerInlineLogin(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Owner Email</label>
+          <input id="owner-inline-email" type="email" required value="neoole06@gmail.com" placeholder="neoole06@gmail.com" class="w-full bg-[#070b15] border border-white/10 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Owner Password</label>
+          <input id="owner-inline-password" type="password" required placeholder="••••••••••••" class="w-full bg-[#070b15] border border-white/10 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+        <div id="owner-inline-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition-all">
+          Sign In as Owner
+        </button>
+      </form>
+    </div>
+
+    <!-- Owner Authenticated Dashboard -->
+    <div id="owner-dashboard-content" class="hidden space-y-6">
+      <div class="glass-card rounded-3xl p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+            <i data-lucide="crown" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-xl sm:text-2xl font-extrabold text-white">NOVA X — OWNER ADMIN</h1>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">SUPER ADMIN</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Signed in as <span id="owner-session-email" class="text-amber-300 font-semibold">neoole06@gmail.com</span> • Approve or decline mentor registrations.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="openMentorRegisterModal()" class="px-3.5 py-2.5 rounded-xl glass-pill hover:bg-white/[0.08] text-xs font-bold text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5 text-blue-400"></i>
+            <span>+ Register Mentor</span>
+          </button>
+          <button onclick="logoutOwner()" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Global Platform KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Approved Mentors</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="user-check" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="owner-kpi-approved" class="font-display text-3xl font-extrabold text-white mt-3">0</div>
+          <p id="owner-kpi-pending-sub" class="text-[11px] text-amber-400 mt-1 font-medium">0 awaiting approval</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Platform EAs</span>
+            <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
+              <i data-lucide="cpu" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="owner-kpi-eas" class="font-display text-3xl font-extrabold text-white mt-3">0</div>
+          <p class="text-[11px] text-slate-500 mt-1">Across all mentors</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Issued License Keys</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="owner-kpi-keys" class="font-display text-3xl font-extrabold text-white mt-3">0</div>
+          <p class="text-[11px] text-slate-500 mt-1">Device-bound keys</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-400">Live Signals Sent</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="owner-kpi-signals" class="font-display text-3xl font-extrabold text-white mt-3">0</div>
+          <p class="text-[11px] text-slate-500 mt-1">Copy-trade commands</p>
+        </div>
+      </div>
+
+      <!-- MENTOR APPROVAL QUEUE -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-display text-lg font-extrabold text-white">Mentor Approval Queue</h2>
+              <span id="queue-count-pill" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30">0 Pending</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Review incoming mentor applications, assign max license limits, and approve or decline access.</p>
+          </div>
+        </div>
+
+        <div id="pending-mentors-list" class="space-y-3"></div>
+      </div>
+
+      <!-- MENTORS DIRECTORY -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="font-display text-lg font-extrabold text-white">Mentors Directory (Approved & Declined)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Manage approved mentors, adjust license quotas, or re-evaluate declined registrations.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-white/[0.08]">
+                <th class="pb-3">MENTOR / BRAND</th>
+                <th class="pb-3">ROLE</th>
+                <th class="pb-3">STATUS</th>
+                <th class="pb-3">MAX LICENSES</th>
+                <th class="pb-3">EAS / KEYS</th>
+                <th class="pb-3 text-right">OWNER ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="approved-mentors-tbody" class="divide-y divide-white/[0.06] text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: MENTOR PORTAL                                                 -->
+  <!-- ===================================================================== -->
+  <div id="view-mentor" class="ecosystem-view hidden flex-1 flex flex-col">
+    <header class="sticky top-[45px] z-30 bg-[#060911]/95 backdrop-blur-md border-b border-white/[0.07]">
+      <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMentorDrawer(true)" class="p-2 rounded-xl hover:bg-white/[0.06] text-slate-200 transition-colors" aria-label="Open Mentor Drawer">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <span class="font-display font-extrabold text-sm tracking-wide text-white uppercase">NOVA X</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="mentor-header-status-pill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/[0.06] text-slate-400">
+            Signed Out
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Slide-Out Left Drawer -->
+    <div id="mentor-drawer-backdrop" onclick="toggleMentorDrawer(false)" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs"></div>
+    <aside id="mentor-drawer" class="fixed top-0 left-0 z-[60] h-full w-72 bg-[#0b101d] border-r border-white/[0.08] transform -translate-x-full transition-transform duration-250 ease-out flex flex-col justify-between">
+      <div>
+        <div class="p-5 border-b border-white/[0.07] flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md">
+              <i data-lucide="bot" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <div class="font-display font-extrabold text-sm text-white tracking-tight">NOVA X</div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-blue-400">MENTOR PORTAL</div>
+            </div>
+          </div>
+          <button onclick="toggleMentorDrawer(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06]">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <nav class="p-3 space-y-1">
+          <button onclick="navigateMentorTab('overview')" data-mtab="overview" class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-md shadow-blue-600/25 transition-all">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            <span>Overview</span>
+          </button>
+
+          <button onclick="navigateMentorTab('eas')" data-mtab="eas" class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.06] transition-all">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+            <span>EAs</span>
+          </button>
+
+          <button onclick="navigateMentorTab('generate-key')" data-mtab="generate-key" class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.06] transition-all">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            <span>Generate Key</span>
+          </button>
+
+          <button onclick="navigateMentorTab('key-stats')" data-mtab="key-stats" class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.06] transition-all">
+            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+            <span>Key Stats</span>
+          </button>
+
+          <button onclick="navigateMentorTab('send-trade')" data-mtab="send-trade" class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.06] transition-all">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>Send Trade</span>
+          </button>
+
+          <button onclick="navigateMentorTab('store')" data-mtab="store" class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.06] transition-all">
+            <i data-lucide="store" class="w-4 h-4"></i>
+            <span>Store</span>
+          </button>
+
+          <button onclick="navigateMentorTab('settings')" data-mtab="settings" class="mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.06] transition-all">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-white/[0.07] space-y-3">
+        <div class="flex items-center gap-3">
+          <img id="drawer-mentor-avatar" src="https://placehold.co/80x80/1e293b/60a5fa?text=NX" alt="Mentor Avatar" class="w-10 h-10 rounded-full object-cover border border-white/15" />
+          <div class="min-w-0">
+            <div id="drawer-mentor-name" class="text-sm font-bold text-white truncate">Not Signed In</div>
+            <div id="drawer-mentor-email" class="text-[11px] text-slate-400 truncate">Sign in with email & password</div>
+          </div>
+        </div>
+        <button onclick="toggleMentorDrawer(false); logoutMentorSession();" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition-colors">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mentor Main Content Area -->
+    <main class="max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
+      <!-- Mentor Sign-In Gate -->
+      <div id="mentor-auth-gate" class="hidden glass-card rounded-3xl p-6 sm:p-8 text-center space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center mx-auto">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <h2 class="font-display text-xl font-extrabold text-white">Mentor Sign In Required</h2>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+          Sign in with your Mentor email and password, or register a new mentor account to await Owner approval.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button onclick="openSignInModal('mentor')" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">
+            Mentor Login
+          </button>
+          <button onclick="openMentorRegisterModal()" class="px-5 py-2.5 rounded-xl glass-pill hover:bg-white/[0.08] text-white font-bold text-xs">
+            Register as Mentor
+          </button>
+        </div>
+      </div>
+
+      <!-- Pending / Declined Guard Banner -->
+      <div id="mentor-unapproved-banner" class="hidden glass-card rounded-3xl p-6 border-amber-500/40 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto">
+          <i data-lucide="clock" class="w-6 h-6"></i>
+        </div>
+        <h2 id="mentor-gate-title" class="font-display text-xl font-extrabold text-white">Your mentor account is pending Owner approval</h2>
+        <p id="mentor-gate-desc" class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+          Your registration has been received. Once the Owner approves your account in the Owner Admin portal, you will have full access to create EAs, issue keys, and send copy-trade signals.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <button onclick="switchEcosystemView('owner')" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">
+            Open Owner Admin to Review
+          </button>
+          <button onclick="logoutMentorSession()" class="px-4 py-2.5 rounded-xl glass-pill text-xs font-semibold text-slate-300">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW (Zero fake dollar balances) -->
+      <section id="mtab-overview" class="mentor-tab-section space-y-4">
+        <div class="pt-1 pb-2">
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">
+            Welcome back, <span id="overview-mentor-name">Mentor</span>!
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Overview of your <span class="text-blue-400 font-semibold">NOVA X</span> portal
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400">Total EAs</span>
+            <div id="m-stat-eas" class="font-display text-4xl font-extrabold text-white mt-2">0</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
+            <i data-lucide="briefcase" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400">Active Users</span>
+            <div id="m-stat-users" class="font-display text-4xl font-extrabold text-white mt-2">0</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400">Max Licenses</span>
+            <div id="m-stat-max" class="font-display text-4xl font-extrabold text-white mt-2">0</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-400">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400">Total Keys</span>
+            <div id="m-stat-keys" class="font-display text-4xl font-extrabold text-white mt-2">0</div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-400">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MANAGE EAS -->
+      <section id="mtab-eas" class="mentor-tab-section hidden space-y-5">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-extrabold text-white">Manage EAs</h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Create and configure Expert Advisors</p>
+          </div>
+          <button onclick="toggleNewEAForm()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-blue-600/25 transition-all">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New EA</span>
+          </button>
+        </div>
+
+        <form id="new-ea-form" onsubmit="handleCreateEA(event)" class="hidden glass-card rounded-3xl p-5 sm:p-6 space-y-4 border-blue-500/30">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-base font-extrabold text-white">Configure New Expert Advisor</h2>
+            <button type="button" onclick="toggleNewEAForm(false)" class="text-slate-400 hover:text-white">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">EA Name</label>
+            <input id="ea-input-name" type="text" required placeholder="e.g., NOVA GOLD SCALPER" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Strategy Description</label>
+            <textarea id="ea-input-desc" rows="2" required placeholder="Automated execution with SL and TP risk controls." class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white focus:outline-none"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-2">Supported Pairs (Tap to toggle)</label>
+            <div id="ea-pair-selector" class="flex flex-wrap gap-2">
+              <button type="button" onclick="togglePairPill(this, 'XAUUSD')" class="pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-blue-600 text-white border border-blue-500">XAUUSD</button>
+              <button type="button" onclick="togglePairPill(this, 'BTCUSD')" class="pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-blue-600 text-white border border-blue-500">BTCUSD</button>
+              <button type="button" onclick="togglePairPill(this, 'EURUSD')" class="pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-blue-600 text-white border border-blue-500">EURUSD</button>
+              <button type="button" onclick="togglePairPill(this, 'GBPUSD')" class="pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-blue-600 text-white border border-blue-500">GBPUSD</button>
+              <button type="button" onclick="togglePairPill(this, 'US30')" class="pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-blue-600 text-white border border-blue-500">US30</button>
+              <button type="button" onclick="togglePairPill(this, 'US100')" class="pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-[#070b15] text-slate-400 border border-white/10">US100</button>
+              <button type="button" onclick="togglePairPill(this, 'GER40')" class="pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-[#070b15] text-slate-400 border border-white/10">GER40</button>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="toggleNewEAForm(false)" class="px-4 py-2.5 rounded-xl glass-pill text-xs font-semibold text-slate-300">Cancel</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-600/25">Save Expert Advisor</button>
+          </div>
+        </form>
+
+        <div id="mentor-eas-list" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB 3: GENERATE KEY -->
+      <section id="mtab-generate-key" class="mentor-tab-section hidden space-y-5">
+        <div>
+          <h1 class="font-display text-2xl font-extrabold text-white">Generate Key</h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Create a device-bound license key for your subscriber</p>
+        </div>
+
+        <form onsubmit="handleMentorGenerateKey(event)" class="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Select Expert Advisor</label>
+            <select id="gk-ea-select" required class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Client Name / Username</label>
+            <input id="gk-user-input" type="text" required placeholder="e.g., Client Trader" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-2">Subscription Plan</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="gk-plan-pills">
+              <button type="button" onclick="selectKeyPlan('3 Days')" data-kplan="3 Days" class="kplan-btn py-3 px-3 rounded-xl border border-white/10 bg-[#070b15] text-xs font-bold text-slate-300">3 Days</button>
+              <button type="button" onclick="selectKeyPlan('7 Days')" data-kplan="7 Days" class="kplan-btn py-3 px-3 rounded-xl border border-white/10 bg-[#070b15] text-xs font-bold text-slate-300">7 Days</button>
+              <button type="button" onclick="selectKeyPlan('30 Days')" data-kplan="30 Days" class="kplan-btn py-3 px-3 rounded-xl border border-white/10 bg-[#070b15] text-xs font-bold text-slate-300">30 Days</button>
+              <button type="button" onclick="selectKeyPlan('Lifetime')" data-kplan="Lifetime" class="kplan-btn py-3 px-3 rounded-xl border border-blue-500 bg-blue-600/20 text-xs font-bold text-blue-300">Lifetime</button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            <span>Generate Device-Bound License Key</span>
+          </button>
+        </form>
+
+        <div id="gk-result-box" class="hidden glass-card rounded-2xl p-5 border-emerald-500/35 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">License Key Generated</span>
+            <span id="gk-result-plan" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">Lifetime</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-[#070b15] border border-white/10 rounded-xl p-3">
+            <code id="gk-result-code" class="font-mono font-bold text-sm sm:text-base text-white"></code>
+            <button type="button" onclick="copyText(document.getElementById('gk-result-code').textContent)" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: KEY STATS -->
+      <section id="mtab-key-stats" class="mentor-tab-section hidden space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="font-display text-2xl font-extrabold text-white">Key Statistics</h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">View and manage license keys</p>
+          </div>
+          <button onclick="navigateMentorTab('generate-key')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
+            + New Key
+          </button>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center gap-2 text-base font-extrabold text-white">
+            <i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i>
+            <span>All Keys (<span id="ks-total-count">0</span>)</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-white/[0.08]">
+                  <th class="pb-3">Key</th>
+                  <th class="pb-3">User</th>
+                  <th class="pb-3">EA</th>
+                  <th class="pb-3">Plan</th>
+                  <th class="pb-3">Status</th>
+                  <th class="pb-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="ks-keys-tbody" class="divide-y divide-white/[0.06] text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SEND TRADE -->
+      <section id="mtab-send-trade" class="mentor-tab-section hidden space-y-5">
+        <div>
+          <div class="flex items-center gap-2">
+            <i data-lucide="zap" class="w-5 h-5 text-blue-400"></i>
+            <h1 class="font-display text-2xl font-extrabold text-white">Send Trade</h1>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Copy trading: clients running your robot execute this trade automatically
+          </p>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">EA</label>
+            <select id="st-ea-select" onchange="updateSendTradeSymbols()" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Symbol</label>
+            <select id="st-symbol-select" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none">
+              <option value="">Select Symbol</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button type="button" id="st-dir-buy" onclick="selectTradeDirection('BUY')" class="py-6 rounded-2xl border border-white/10 bg-[#070b15] hover:border-emerald-500/50 flex flex-col items-center justify-center gap-1.5 text-slate-400 transition-all">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+              <span class="font-display font-extrabold text-xs tracking-wider">BUY</span>
+            </button>
+
+            <button type="button" id="st-dir-sell" onclick="selectTradeDirection('SELL')" class="py-6 rounded-2xl border border-white/10 bg-[#070b15] hover:border-rose-500/50 flex flex-col items-center justify-center gap-1.5 text-slate-400 transition-all">
+              <i data-lucide="trending-down" class="w-5 h-5"></i>
+              <span class="font-display font-extrabold text-xs tracking-wider">SELL</span>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Lot</label>
+            <input id="st-lot-input" type="number" step="0.01" min="0.01" value="0.01" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">SL (opt)</label>
+              <input id="st-sl-input" type="text" placeholder="Price" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">TP (opt)</label>
+              <input id="st-tp-input" type="text" placeholder="Price" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <button type="button" id="st-submit-btn" onclick="handleSendTradeCommand()" class="w-full py-3.5 rounded-xl bg-blue-600/40 text-blue-200 font-bold text-sm flex items-center justify-center gap-2 transition-all">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span id="st-submit-label">Select Action</span>
+          </button>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center gap-2 text-sm font-bold text-white">
+            <i data-lucide="activity" class="w-4 h-4 text-blue-400"></i>
+            <span>Recent Commands</span>
+          </div>
+          <div id="st-recent-commands" class="space-y-2"></div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 space-y-3 border border-blue-500/20">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-sm font-bold text-white">
+              <i data-lucide="code-2" class="w-4 h-4 text-blue-400"></i>
+              <span>MQL5 Terminal Bridge Snippet</span>
+            </div>
+            <button type="button" onclick="copyMql5Bridge()" class="px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy MQL5</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            Attach this polling snippet in your MetaTrader 5 EA to poll signal commands.
+          </p>
+          <pre id="mql5-bridge-code" class="p-3.5 rounded-2xl bg-[#04070e] border border-white/[0.08] font-mono text-[11px] text-emerald-300 overflow-x-auto leading-relaxed">// NOVA X — MetaTrader 5 Cloud Bridge (MQL5)
+input string NovaLicenseKey = "XXXX-XXXX-XXXX";
+input string NovaBridgeUrl  = "https://firestore.googleapis.com/v1/projects/YOUR_PROJECT_ID/databases/(default)/documents";
+
+void OnTick() {
+   static datetime lastPoll = 0;
+   if(TimeCurrent() - lastPoll &lt; 3) return;
+   lastPoll = TimeCurrent();
+
+   string headers = "Content-Type: application/json\r\n";
+   char post[], result[];
+   string resultHeaders;
+   string url = NovaBridgeUrl + "/artifacts/nova-x/public/data/signals";
+   int res = WebRequest("GET", url, headers, 5000, post, result, resultHeaders);
+   if(res == 200) {
+      string payload = CharArrayToString(result);
+      Print("NOVA X Signal Feed Synced: ", StringLen(payload), " bytes");
+   }
+}</pre>
+        </div>
+      </section>
+
+      <!-- TAB 6: STORE -->
+      <section id="mtab-store" class="mentor-tab-section hidden space-y-5">
+        <div>
+          <h1 class="font-display text-2xl font-extrabold text-white">Store</h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Create one shareable page for your robot.</p>
+        </div>
+
+        <form onsubmit="handleSaveStore(event)" class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2 text-sm font-bold text-white pb-1">
+            <i data-lucide="store" class="w-4 h-4 text-blue-400"></i>
+            <span>Robot details</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Robot</label>
+            <select id="store-ea-select" onchange="updateStorePreview()" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Robot picture</label>
+            <div class="flex items-center gap-3">
+              <img id="store-thumb-img" src="https://placehold.co/160x160/1e1b4b/f43f5e?text=NOVA+X" alt="Robot cover" class="w-16 h-16 rounded-2xl object-cover border border-white/15 shrink-0" />
+              <div class="flex-1 space-y-2">
+                <input id="store-image-url" type="text" oninput="updateStorePreview()" placeholder="Image URL or select preset below" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none" />
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="setStorePresetImg('https://placehold.co/600x400/3b0712/fb7185?text=NOVA+X+BOT')" class="px-2.5 py-1 rounded-lg glass-pill text-[11px] font-semibold text-rose-300">Crimson AI</button>
+                  <button type="button" onclick="setStorePresetImg('https://placehold.co/600x400/0b1938/60a5fa?text=GOLD+ENGINE')" class="px-2.5 py-1 rounded-lg glass-pill text-[11px] font-semibold text-blue-300">Sapphire AI</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Price</label>
+              <input id="store-price-input" type="number" oninput="updateStorePreview()" value="55" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Currency</label>
+              <select id="store-currency-select" onchange="updateStorePreview()" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none">
+                <option value="USD">Usd</option>
+                <option value="ZAR">Zar</option>
+                <option value="EUR">Eur</option>
+                <option value="GBP">Gbp</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">WhatsApp number</label>
+            <input id="store-whatsapp-input" type="text" placeholder="+27..." class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">PayPal link</label>
+            <input id="store-paypal-input" type="text" placeholder="https://paypal.me/yourname" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">TikTok link</label>
+            <input id="store-tiktok-input" type="text" placeholder="https://www.tiktok.com/@yourname" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none" />
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Store</span>
+          </button>
+
+          <button type="button" onclick="copyStoreShareLink()" class="w-full py-3 rounded-xl glass-pill hover:bg-white/[0.08] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
+            <i data-lucide="copy" class="w-4 h-4 text-blue-400"></i>
+            <span>Copy Store Link</span>
+          </button>
+        </form>
+
+        <!-- Live Storefront Preview Card -->
+        <div class="glass-card rounded-3xl overflow-hidden border border-white/15">
+          <img id="preview-store-cover" src="https://placehold.co/600x400/3b0712/fb7185?text=NOVA+X+BOT" alt="Store Preview" class="w-full h-64 object-cover" />
+          <div class="p-6 text-center space-y-3">
+            <div class="text-xs text-slate-400">by <span id="preview-store-mentor" class="text-slate-200 font-semibold">Mentor</span></div>
+            <h3 id="preview-store-ea" class="font-display text-2xl font-extrabold text-white uppercase">YOUR ROBOT</h3>
+            <div class="flex items-baseline justify-center gap-1.5">
+              <span id="preview-store-price" class="font-display text-3xl font-extrabold text-blue-400">55</span>
+              <span id="preview-store-currency" class="text-xs font-bold uppercase text-slate-400">USD</span>
+            </div>
+            <p id="preview-store-desc" class="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              Automated MT4/MT5 strategy.
+            </p>
+            <div class="pt-2">
+              <span class="inline-block px-4 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-[11px] font-semibold text-slate-300">
+                Powered by NOVA X Cloud
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: SETTINGS -->
+      <section id="mtab-settings" class="mentor-tab-section hidden space-y-5">
+        <div>
+          <h1 class="font-display text-2xl font-extrabold text-white">Settings</h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Manage your profile</p>
+        </div>
+
+        <form onsubmit="handleSaveMentorSettings(event)" class="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <div class="flex items-center gap-2 text-sm font-bold text-white">
+            <i data-lucide="user" class="w-4 h-4 text-blue-400"></i>
+            <span>Profile</span>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div class="relative">
+              <img id="settings-avatar-img" src="https://placehold.co/120x120/2a0814/f43f5e?text=NX" alt="Profile Avatar" class="w-16 h-16 rounded-full object-cover border-2 border-blue-500/40" />
+              <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center border-2 border-[#0d1322]">
+                <i data-lucide="camera" class="w-3 h-3"></i>
+              </span>
+            </div>
+            <div>
+              <div id="settings-display-name" class="font-display font-bold text-base text-white">Mentor</div>
+              <div class="text-xs text-slate-400">Mentor</div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold text-slate-400">Animation Video</label>
+            <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#070b15] border border-white/10">
+              <label class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span id="settings-anim-label">Add video</span>
+                <input type="file" accept="video/*" onchange="handleAnimationVideoSelect(this)" class="hidden" />
+              </label>
+              <button type="button" onclick="toggleAnimationActive()" id="settings-anim-toggle" class="px-3 py-1.5 rounded-lg glass-pill text-[11px] font-semibold text-slate-300">
+                Animation: Off
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500">Up to 30 seconds and 45 MB. It plays only when a key user selects Animation.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Full Name</label>
+            <input id="settings-fullname-input" type="text" required class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1.5">Email</label>
+            <input id="settings-email-input" type="email" disabled class="w-full bg-[#070b15]/60 border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-slate-400 cursor-not-allowed" />
+            <p class="text-[11px] text-slate-500 mt-1">Cannot be changed</p>
+          </div>
+
+          <button type="submit" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg shadow-blue-600/25">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Changes</span>
+          </button>
+        </form>
+
+        <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-3">
+          <div class="flex items-center gap-2 text-sm font-bold text-white pb-1">
+            <i data-lucide="shield" class="w-4 h-4 text-blue-400"></i>
+            <span>Account Info</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2.5 border-b border-white/[0.06] text-xs sm:text-sm">
+            <span class="text-slate-400">Role</span>
+            <span class="font-bold text-white">Mentor</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2.5 border-b border-white/[0.06] text-xs sm:text-sm">
+            <span class="text-slate-400">Status</span>
+            <span id="settings-account-status" class="font-bold text-amber-400">Pending</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2.5 text-xs sm:text-sm">
+            <span class="text-slate-400">Since</span>
+            <span id="settings-account-since" class="font-bold text-white"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 4: NOVA X CLIENT APP (KEY ACTIVATION + MT4/MT5 + LIVE SIGNALS)    -->
+  <!-- ===================================================================== -->
+  <div id="view-client" class="ecosystem-view hidden flex-1 max-w-md w-full mx-auto px-4 py-6 space-y-4">
+    <div class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center">
+          <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <div class="font-display font-extrabold text-sm text-white">NOVA X App</div>
+          <div id="client-top-sub" class="text-[10px] text-slate-400">iOS / Android Companion</div>
+        </div>
+      </div>
+      <span id="client-status-pill" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white/[0.06] text-slate-400">
+        LOCKED
+      </span>
+    </div>
+
+    <!-- Step 1: Enter License Key -->
+    <div id="client-locked-view" class="glass-card rounded-3xl p-6 space-y-5">
+      <div class="space-y-1">
+        <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">STEP 02 • ENTER YOUR KEY</span>
+        <h2 class="font-display text-xl font-extrabold text-white">Activate NOVA X License</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Enter a license key issued by an approved Mentor to unlock your bot and live copy-trade feed.
+        </p>
+      </div>
+
+      <form onsubmit="handleClientActivateKey(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">License Key</label>
+          <input id="client-key-input" type="text" required placeholder="XXXX-XXXX-XXXX" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm font-mono uppercase text-white focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition-all">
+          Activate Device License
+        </button>
+      </form>
+
+      <div class="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/20 space-y-2">
+        <div class="text-[11px] font-bold text-blue-300">Active Keys From Approved Mentors (tap to fill):</div>
+        <div id="client-helper-keys" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Step 2: Unlocked Client Bot & Live Signals -->
+    <div id="client-unlocked-view" class="hidden space-y-4">
+      <div class="glass-card rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <img id="client-mentor-avatar" src="https://placehold.co/80x80/1e293b/60a5fa?text=NX" alt="Mentor" class="w-11 h-11 rounded-2xl object-cover border border-white/10" />
+            <div>
+              <div id="client-ea-title" class="font-display font-extrabold text-base text-white uppercase">NOVA X BOT</div>
+              <div id="client-mentor-label" class="text-xs text-slate-400">by Mentor</div>
+            </div>
+          </div>
+          <button onclick="handleClientDeactivate()" class="text-xs font-semibold text-rose-400 hover:text-rose-300">
+            Lock
+          </button>
+        </div>
+
+        <div id="client-animation-box" class="hidden p-3 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center gap-2.5 text-xs text-indigo-200">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400 shrink-0 animate-pulse"></i>
+          <span>Mentor custom strategy animation active on this license.</span>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#070b15] border border-white/[0.08] flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-white flex items-center gap-2">
+              <span>Autonomous Robot</span>
+              <span id="client-bot-state-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/[0.06] text-slate-400">OFF</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Executes Mentor's Send Trade signals</div>
+          </div>
+          <button id="client-bot-toggle-btn" onclick="toggleClientRobot()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all">
+            Turn ON
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">MT4 / MT5 Broker Account</span>
+          <span id="client-mt-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/[0.06] text-slate-400">Not Linked</span>
+        </div>
+
+        <form id="client-mt-form" onsubmit="handleConnectClientMT(event)" class="space-y-2.5">
+          <input id="client-mt-server" type="text" required placeholder="Broker Server (e.g., Exness-MT5Real)" class="w-full bg-[#070b15] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+          <input id="client-mt-login" type="text" required placeholder="MT4 / MT5 Login ID" class="w-full bg-[#070b15] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white font-bold text-xs transition-all">
+            Link Broker Account
+          </button>
+        </form>
+
+        <div id="client-mt-connected" class="hidden p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between text-xs">
+          <div>
+            <div class="font-bold text-emerald-300">Terminal Linked</div>
+            <div id="client-mt-summary" class="font-mono text-[11px] text-slate-300 mt-0.5"></div>
+          </div>
+          <button onclick="disconnectClientMT()" class="text-[11px] font-bold text-rose-400 hover:underline">Unlink</button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Live Copy-Trade Feed</span>
+          <span id="client-signals-count" class="text-[11px] font-mono text-blue-400">0 Signals</span>
+        </div>
+        <div id="client-signals-feed" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL A: MENTOR REGISTRATION (EMAIL + PASSWORD + APPROVAL QUEUE)      -->
+  <!-- ===================================================================== -->
+  <div id="modal-become-mentor" class="hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-5 border border-white/15 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">MENTOR REGISTRATION</span>
+          <h3 class="font-display text-xl font-extrabold text-white mt-0.5">Register as a NOVA X Mentor</h3>
+        </div>
+        <button onclick="closeBecomeMentorModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Create your mentor credentials below. Your account will be held in <strong>Pending Approval</strong> until the Platform Owner approves or declines your registration.
+      </p>
+
+      <form onsubmit="handleApplyAsMentor(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+          <input id="app-mentor-fullname" type="text" required placeholder="e.g., Thabo Mokoena" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Brand / Academy Display Name</label>
+          <input id="app-mentor-name" type="text" required placeholder="e.g., Ghost Pip Academy" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
+          <input id="app-mentor-email" type="email" required placeholder="mentor@domain.com" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Create Password</label>
+          <input id="app-mentor-password" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Telegram / WhatsApp Handle</label>
+          <input id="app-mentor-contact" type="text" required placeholder="@ghostpip_fx or +27..." class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Focus Markets / Strategy Specialty</label>
+          <input id="app-mentor-specialty" type="text" required placeholder="e.g., XAUUSD & US30 Smart Money Automation" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition-all">
+          Submit Registration for Approval
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL B: SIGN IN (EMAIL + PASSWORD FOR MENTOR OR OWNER)             -->
+  <!-- ===================================================================== -->
+  <div id="modal-signin" class="hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-5 border border-white/15 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">ACCOUNT LOGIN</span>
+          <h3 class="font-display text-xl font-extrabold text-white mt-0.5">Sign in to NOVA X</h3>
+        </div>
+        <button onclick="closeSignInModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#070b15] border border-white/10">
+        <button type="button" id="login-tab-mentor" onclick="switchLoginRoleTab('mentor')" class="py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition-all">
+          Mentor Login
+        </button>
+        <button type="button" id="login-tab-owner" onclick="switchLoginRoleTab('owner')" class="py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all">
+          Owner Login
+        </button>
+      </div>
+
+      <form id="mentor-login-form" onsubmit="handleMentorPasswordLogin(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Mentor Email</label>
+          <input id="login-mentor-email" type="email" required placeholder="mentor@domain.com" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+          <input id="login-mentor-password" type="password" required placeholder="Enter your password" class="w-full bg-[#070b15] border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div id="mentor-login-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition-all">
+          Sign In to Mentor Portal
+        </button>
+      </form>
+
+      <form id="owner-login-form" onsubmit="handleOwnerModalLogin(event)" class="hidden space-y-3.5">
+        <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200 space-y-1">
+          <div class="font-bold">Owner Credentials:</div>
+          <div>Email: <code class="font-mono">neoole06@gmail.com</code></div>
+          <div>Password: <code class="font-mono">Kerileng#14</code></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Owner Email</label>
+          <input id="login-owner-email" type="email" required value="neoole06@gmail.com" placeholder="neoole06@gmail.com" class="w-full bg-[#070b15] border border-white/10 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Owner Password</label>
+          <input id="login-owner-password" type="password" required placeholder="Enter owner password" class="w-full bg-[#070b15] border border-white/10 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div id="owner-login-feedback" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition-all">
+          Sign In to Owner Admin
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL C: FIREBASE WEB APP CONFIG MODAL                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-firebase-config" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-lg w-full p-6 space-y-4 border border-amber-500/30">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">OPTIONAL CLOUD SYNC</span>
+          <h3 class="font-display text-lg font-extrabold text-white">Connect Firebase Auth & Firestore</h3>
+        </div>
+        <button onclick="closeFirebaseConfigModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Paste your Firebase Web App config JSON to sync across devices, or close this modal to continue using the built-in interactive preview store immediately.
+      </p>
+      <form onsubmit="handleSaveFirebaseConfig(event)" class="space-y-3">
+        <textarea id="fb-config-json-input" rows="7" required placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full bg-[#04070e] border border-white/10 focus:border-amber-500 rounded-xl p-3 font-mono text-xs text-slate-200 focus:outline-none"></textarea>
+        <div id="fb-config-error" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300"></div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeFirebaseConfigModal()" class="px-4 py-2.5 rounded-xl glass-pill text-xs font-semibold text-slate-300">Use Preview Mode</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Save & Connect Firebase</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION ENGINE (FIREBASE + IMMEDIATE PREVIEW FALLBACK)            -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signInAnonymously,
+      signInWithCustomToken,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const OWNER_EMAIL = 'neoole06@gmail.com';
+    const OWNER_PASSWORD = 'Kerileng#14';
+    const CONFIG_STORAGE_KEY = 'novax_firebase_config_v1';
+    const PREVIEW_DB_KEY = 'novax_preview_state_v1';
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentAuthUser = null;
+    let isFirebaseReady = false;
+    let unsubscribers = [];
+
+    const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'nova-x-platform';
+
+    const state = {
+      ownerAuthenticated: false,
+      activeMentorUid: null,
+      selectedKeyPlan: 'Lifetime',
+      selectedTradeDirection: null,
+      mentors: [],
+      eas: [],
+      keys: [],
+      signals: [],
+      clientSession: {
+        activatedKey: null,
+        robotOn: false,
+        mtAccount: null
+      }
+    };
+
+    function savePreviewState() {
+      try {
+        localStorage.setItem(PREVIEW_DB_KEY, JSON.stringify({
+          mentors: state.mentors,
+          eas: state.eas,
+          keys: state.keys,
+          signals: state.signals
+        }));
+      } catch (_) {}
+    }
+
+    function loadPreviewState() {
+      try {
+        const raw = localStorage.getItem(PREVIEW_DB_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.mentors)) state.mentors = parsed.mentors;
+        if (Array.isArray(parsed.eas)) state.eas = parsed.eas;
+        if (Array.isArray(parsed.keys)) state.keys = parsed.keys;
+        if (Array.isArray(parsed.signals)) state.signals = parsed.signals;
+      } catch (_) {}
+    }
+
+    function resolveFirebaseConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          return JSON.parse(__firebase_config);
+        } catch (e) {
+          console.error('Invalid __firebase_config:', e);
+        }
+      }
+      const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error('Invalid saved Firebase config:', e);
+        }
+      }
+      return null;
+    }
+
+    function openFirebaseConfigModal() {
+      const existing = resolveFirebaseConfig();
+      if (existing) {
+        document.getElementById('fb-config-json-input').value = JSON.stringify(existing, null, 2);
+      }
+      document.getElementById('modal-firebase-config').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeFirebaseConfigModal() {
+      document.getElementById('modal-firebase-config').classList.add('hidden');
+    }
+
+    async function handleSaveFirebaseConfig(e) {
+      e.preventDefault();
+      const raw = document.getElementById('fb-config-json-input').value.trim();
+      const errBox = document.getElementById('fb-config-error');
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          throw new Error('Firebase config must include apiKey and projectId.');
+        }
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(parsed));
+        errBox.classList.add('hidden');
+        closeFirebaseConfigModal();
+        await initFirebaseBackend(parsed);
+        showToast('Firebase Connected', `Connected to project ${parsed.projectId}.`, 'success');
+      } catch (err) {
+        errBox.textContent = err.message || 'Invalid JSON configuration.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function clearSubscriptions() {
+      unsubscribers.forEach(fn => {
+        try { fn(); } catch (_) {}
+      });
+      unsubscribers = [];
+    }
+
+    function subscribeToFirestoreCollections() {
+      clearSubscriptions();
+      if (!db || !currentAuthUser) return;
+
+      const mentorsRef = collection(db, 'artifacts', appId, 'public', 'data', 'mentors');
+      const easRef = collection(db, 'artifacts', appId, 'public', 'data', 'eas');
+      const licensesRef = collection(db, 'artifacts', appId, 'public', 'data', 'licenses');
+      const signalsRef = collection(db, 'artifacts', appId, 'public', 'data', 'signals');
+
+      unsubscribers.push(onSnapshot(mentorsRef, (snap) => {
+        state.mentors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (currentAuthUser && !state.ownerAuthenticated) {
+          const matched = state.mentors.find(m => m.uid === currentAuthUser.uid || (m.email && m.email.toLowerCase() === (currentAuthUser.email || '').toLowerCase()));
+          if (matched) state.activeMentorUid = matched.uid || matched.id;
+        }
+        renderAll();
+      }, (err) => console.error('Mentors listener error:', err)));
+
+      unsubscribers.push(onSnapshot(easRef, (snap) => {
+        state.eas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      }, (err) => console.error('EAs listener error:', err)));
+
+      unsubscribers.push(onSnapshot(licensesRef, (snap) => {
+        state.keys = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      }, (err) => console.error('Licenses listener error:', err)));
+
+      unsubscribers.push(onSnapshot(signalsRef, (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        state.signals = list;
+        renderAll();
+      }, (err) => console.error('Signals listener error:', err)));
+    }
+
+    async function initFirebaseBackend(explicitConfig = null) {
+      const cfg = explicitConfig || resolveFirebaseConfig();
+      const banner = document.getElementById('firebase-status-banner');
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        isFirebaseReady = false;
+        banner.classList.remove('hidden');
+        renderAll();
+        return;
+      }
+
+      try {
+        app = getApps().length ? getApps()[0] : initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        isFirebaseReady = true;
+        banner.classList.add('hidden');
+
+        onAuthStateChanged(auth, async (user) => {
+          currentAuthUser = user;
+          if (!user) {
+            state.ownerAuthenticated = false;
+            try {
+              if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+              } else {
+                await signInAnonymously(auth);
+              }
+            } catch (authErr) {
+              console.warn('Anonymous/initial auth notice:', authErr.message);
+            }
+            renderAll();
+            return;
+          }
+
+          const emailLower = (user.email || '').toLowerCase();
+          state.ownerAuthenticated = (emailLower === OWNER_EMAIL.toLowerCase());
+          if (!state.ownerAuthenticated && !user.isAnonymous) {
+            state.activeMentorUid = user.uid;
+          }
+          subscribeToFirestoreCollections();
+          renderAll();
+        });
+      } catch (err) {
+        isFirebaseReady = false;
+        banner.classList.remove('hidden');
+        console.error('Firebase init failed:', err);
+        renderAll();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadPreviewState();
+      renderAll();
+      await initFirebaseBackend();
+    });
+
+    // --- TOAST & CLIPBOARD ---
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const borderMap = {
+        success: 'border-emerald-500/40',
+        warning: 'border-amber-500/40',
+        danger: 'border-rose-500/40'
+      };
+      const iconMap = {
+        success: 'text-emerald-400',
+        warning: 'text-amber-400',
+        danger: 'text-rose-400'
+      };
+
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto glass-card rounded-2xl p-3.5 border ${borderMap[type] || borderMap.success} flex items-start gap-2.5 transition-all duration-300`;
+      el.innerHTML = `
+        <i data-lucide="sparkles" class="w-4 h-4 shrink-0 mt-0.5 ${iconMap[type] || iconMap.success}"></i>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold text-white">${title}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${message}</div>
+        </div>
+      `;
+      container.appendChild(el);
+      lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    function copyText(text) {
+      const input = document.createElement('input');
+      input.value = text;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      showToast('Copied', text, 'success');
+    }
+
+    function copyMql5Bridge() {
+      const code = document.getElementById('mql5-bridge-code').textContent;
+      copyText(code);
+    }
+
+    // --- TOP ECOSYSTEM SWITCHER ---
+    function switchEcosystemView(viewName) {
+      document.querySelectorAll('.ecosystem-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.remove('hidden');
+
+      ['public', 'owner', 'mentor', 'client'].forEach(key => {
+        const btn = document.getElementById('eco-btn-' + key);
+        if (!btn) return;
+        if (key === viewName) {
+          btn.className = 'eco-pill px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 bg-blue-600 text-white shadow-sm shadow-blue-600/30';
+        } else {
+          btn.className = 'eco-pill px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/[0.06]';
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+
+    function getActiveMentor() {
+      if (!state.activeMentorUid) return null;
+      return state.mentors.find(m => m.uid === state.activeMentorUid || m.id === state.activeMentorUid) || null;
+    }
+
+    function renderTopBarBadges() {
+      const pendingCount = state.mentors.filter(m => m.status === 'pending').length;
+      const badge = document.getElementById('owner-pending-badge');
+      badge.textContent = pendingCount;
+      badge.classList.toggle('hidden', pendingCount === 0);
+
+      const activeMentor = getActiveMentor();
+      const topLabel = state.ownerAuthenticated
+        ? `Owner (${OWNER_EMAIL})`
+        : (activeMentor ? `${activeMentor.name} (${activeMentor.status})` : 'Guest');
+      document.getElementById('top-active-mentor-name').textContent = topLabel;
+    }
+
+    function renderAll() {
+      renderTopBarBadges();
+      renderOwnerPortal();
+      renderMentorPortal();
+      renderClientApp();
+      lucide.createIcons();
+    }
+
+    // --- PUBLIC FAQ, REGISTRATION & AUTH MODALS ---
+    function toggleFaq(idx) {
+      const body = document.getElementById('faq-body-' + idx);
+      const icon = document.getElementById('faq-icon-' + idx);
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !isHidden);
+      icon.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function openMentorRegisterModal() {
+      document.getElementById('modal-become-mentor').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeBecomeMentorModal() {
+      document.getElementById('modal-become-mentor').classList.add('hidden');
+    }
+
+    async function handleApplyAsMentor(e) {
+      e.preventDefault();
+
+      const fullName = document.getElementById('app-mentor-fullname').value.trim();
+      const name = document.getElementById('app-mentor-name').value.trim();
+      const email = document.getElementById('app-mentor-email').value.trim().toLowerCase();
+      const password = document.getElementById('app-mentor-password').value;
+      const contact = document.getElementById('app-mentor-contact').value.trim();
+      const specialty = document.getElementById('app-mentor-specialty').value.trim();
+
+      let uid = 'mentor-' + Date.now();
+
+      if (isFirebaseReady && auth && db) {
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          uid = cred.user.uid;
+          currentAuthUser = cred.user;
+        } catch (err) {
+          showToast('Registration Error', err.message, 'danger');
+          return;
+        }
+      }
+
+      const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase() || 'NX';
+      const mentorDoc = {
+        id: uid,
+        uid,
+        fullName,
+        name,
+        email,
+        password,
+        contact,
+        specialty,
+        role: 'mentor',
+        status: 'pending',
+        maxLicenses: 100,
+        since: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        appliedDate: new Date().toISOString().slice(0, 10),
+        avatar: `https://placehold.co/120x120/1e293b/60a5fa?text=${initials}`,
+        animationEnabled: false,
+        animationFileName: '',
+        store: {
+          eaId: '',
+          coverUrl: `https://placehold.co/600x400/0b1938/3b82f6?text=${encodeURIComponent(name.toUpperCase())}`,
+          price: 55,
+          currency: 'USD',
+          whatsapp: contact,
+          paypal: '',
+          tiktok: ''
+        }
+      };
+
+      state.mentors = state.mentors.filter(m => (m.email || '').toLowerCase() !== email);
+      state.mentors.push(mentorDoc);
+      state.activeMentorUid = uid;
+      savePreviewState();
+
+      if (isFirebaseReady && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', uid), mentorDoc);
+        } catch (err) {
+          console.error('Firestore write warning:', err);
+        }
+      }
+
+      document.getElementById('app-mentor-fullname').value = '';
+      document.getElementById('app-mentor-name').value = '';
+      document.getElementById('app-mentor-email').value = '';
+      document.getElementById('app-mentor-password').value = '';
+      document.getElementById('app-mentor-contact').value = '';
+      document.getElementById('app-mentor-specialty').value = '';
+      closeBecomeMentorModal();
+
+      switchEcosystemView('mentor');
+      showToast('Registration Submitted', 'Your mentor account is pending Owner approval.', 'warning');
+    }
+
+    function openSignInModal(defaultRole = 'mentor') {
+      document.getElementById('mentor-login-feedback').classList.add('hidden');
+      document.getElementById('owner-login-feedback').classList.add('hidden');
+      switchLoginRoleTab(defaultRole);
+      document.getElementById('modal-signin').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSignInModal() {
+      document.getElementById('modal-signin').classList.add('hidden');
+    }
+
+    function switchLoginRoleTab(role) {
+      const mTab = document.getElementById('login-tab-mentor');
+      const oTab = document.getElementById('login-tab-owner');
+      const mForm = document.getElementById('mentor-login-form');
+      const oForm = document.getElementById('owner-login-form');
+
+      if (role === 'owner') {
+        oTab.className = 'py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition-all';
+        mTab.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all';
+        oForm.classList.remove('hidden');
+        mForm.classList.add('hidden');
+      } else {
+        mTab.className = 'py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition-all';
+        oTab.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all';
+        mForm.classList.remove('hidden');
+        oForm.classList.add('hidden');
+      }
+    }
+
+    function setMentorLoginFeedback(msg, tone) {
+      const box = document.getElementById('mentor-login-feedback');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (tone === 'danger') {
+        box.className = 'p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-semibold text-rose-300';
+      } else {
+        box.className = 'p-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs font-semibold text-amber-200';
+      }
+    }
+
+    async function handleMentorPasswordLogin(e) {
+      e.preventDefault();
+
+      const email = document.getElementById('login-mentor-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-mentor-password').value;
+
+      if (isFirebaseReady && auth) {
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          currentAuthUser = cred.user;
+          state.activeMentorUid = cred.user.uid;
+          subscribeToFirestoreCollections();
+        } catch (err) {
+          setMentorLoginFeedback(err.message || 'Invalid mentor email or password.', 'danger');
+          return;
+        }
+      }
+
+      const mentorDoc = state.mentors.find(m => (m.email || '').toLowerCase() === email);
+      if (!mentorDoc) {
+        setMentorLoginFeedback('No mentor account found for that email. Please register first.', 'danger');
+        return;
+      }
+      if (!isFirebaseReady && mentorDoc.password && mentorDoc.password !== password) {
+        setMentorLoginFeedback('Invalid password for this mentor account.', 'danger');
+        return;
+      }
+
+      state.activeMentorUid = mentorDoc.uid || mentorDoc.id;
+      const status = mentorDoc.status || 'pending';
+      closeSignInModal();
+      switchEcosystemView('mentor');
+
+      if (status === 'pending') {
+        showToast('Pending Approval', 'Your mentor account is pending Owner approval.', 'warning');
+      } else if (status === 'declined') {
+        showToast('Registration Declined', 'Your mentor registration was declined by the Owner.', 'danger');
+      } else {
+        showToast('Welcome Back', `Signed in as ${mentorDoc.name}.`, 'success');
+      }
+    }
+
+    async function authenticateOwner(email, password) {
+      const cleanEmail = email.trim().toLowerCase();
+      if (cleanEmail !== OWNER_EMAIL.toLowerCase() || password !== OWNER_PASSWORD) {
+        return { ok: false, error: 'Invalid Owner email or password.' };
+      }
+
+      if (isFirebaseReady && auth) {
+        try {
+          await signInWithEmailAndPassword(auth, OWNER_EMAIL, OWNER_PASSWORD);
+        } catch (err) {
+          if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+            try {
+              await createUserWithEmailAndPassword(auth, OWNER_EMAIL, OWNER_PASSWORD);
+            } catch (createErr) {
+              return { ok: false, error: createErr.message };
+            }
+          } else {
+            return { ok: false, error: err.message };
+          }
+        }
+      }
+
+      state.ownerAuthenticated = true;
+      if (isFirebaseReady) subscribeToFirestoreCollections();
+      renderAll();
+      showToast('Owner Authenticated', 'Signed in to NOVA X Owner Admin.', 'success');
+      return { ok: true };
+    }
+
+    async function handleOwnerModalLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-owner-email').value;
+      const password = document.getElementById('login-owner-password').value;
+      const errBox = document.getElementById('owner-login-feedback');
+      const res = await authenticateOwner(email, password);
+      if (!res.ok) {
+        errBox.textContent = res.error;
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      closeSignInModal();
+      switchEcosystemView('owner');
+    }
+
+    async function handleOwnerInlineLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('owner-inline-email').value;
+      const password = document.getElementById('owner-inline-password').value;
+      const errBox = document.getElementById('owner-inline-error');
+      const res = await authenticateOwner(email, password);
+      if (!res.ok) {
+        errBox.textContent = res.error;
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      renderOwnerPortal();
+    }
+
+    async function logoutOwner() {
+      state.ownerAuthenticated = false;
+      if (isFirebaseReady && auth) {
+        try { await signOut(auth); } catch (_) {}
+      }
+      renderAll();
+      showToast('Owner Signed Out', 'Owner Admin locked.', 'warning');
+    }
+
+    async function logoutMentorSession() {
+      state.activeMentorUid = null;
+      if (isFirebaseReady && auth) {
+        try { await signOut(auth); } catch (_) {}
+      }
+      renderAll();
+      showToast('Signed Out', 'You have signed out of the Mentor Portal.', 'warning');
+    }
+
+    // --- OWNER / SUPER ADMIN PORTAL ---
+    function renderOwnerPortal() {
+      const lockedScreen = document.getElementById('owner-locked-screen');
+      const dashContent = document.getElementById('owner-dashboard-content');
+
+      if (!state.ownerAuthenticated) {
+        lockedScreen.classList.remove('hidden');
+        dashContent.classList.add('hidden');
+        return;
+      }
+
+      lockedScreen.classList.add('hidden');
+      dashContent.classList.remove('hidden');
+      document.getElementById('owner-session-email').textContent = OWNER_EMAIL;
+
+      const approved = state.mentors.filter(m => m.status === 'approved');
+      const pending = state.mentors.filter(m => m.status === 'pending');
+
+      document.getElementById('owner-kpi-approved').textContent = approved.length;
+      document.getElementById('owner-kpi-pending-sub').textContent = `${pending.length} awaiting approval`;
+      document.getElementById('owner-kpi-eas').textContent = state.eas.length;
+      document.getElementById('owner-kpi-keys').textContent = state.keys.length;
+      document.getElementById('owner-kpi-signals').textContent = state.signals.length;
+      document.getElementById('queue-count-pill').textContent = `${pending.length} Pending`;
+
+      const queueContainer = document.getElementById('pending-mentors-list');
+      if (pending.length === 0) {
+        queueContainer.innerHTML = `
+          <div class="p-6 rounded-2xl bg-[#070b15]/70 border border-dashed border-white/10 text-center text-xs text-slate-400">
+            No pending mentor registrations right now. Click "+ Register Mentor" or register from the Public Site to test approval/decline.
+          </div>
+        `;
+      } else {
+        queueContainer.innerHTML = pending.map(m => {
+          const mid = m.uid || m.id;
+          return `
+            <div class="p-4 sm:p-5 rounded-2xl bg-[#070b15]/90 border border-amber-500/25 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5">
+                <img src="${m.avatar}" alt="${m.name}" class="w-11 h-11 rounded-2xl object-cover border border-white/10 shrink-0" />
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-display font-bold text-sm sm:text-base text-white">${m.name}</h3>
+                    <span class="text-xs text-slate-400">(${m.fullName || m.name})</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Pending Approval</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5">${m.email} • <span class="text-blue-400">${m.contact}</span></p>
+                  <p class="text-[11px] text-slate-500 mt-1">Focus: <span class="text-slate-300">${m.specialty}</span> • Registered ${m.appliedDate || ''}</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="flex items-center gap-1.5 bg-[#0d1322] border border-white/10 rounded-xl px-3 py-2">
+                  <span class="text-[11px] text-slate-400">Quota:</span>
+                  <select id="quota-select-${mid}" class="bg-transparent text-xs font-bold text-white focus:outline-none">
+                    <option value="50" ${m.maxLicenses === 50 ? 'selected' : ''}>50 Keys</option>
+                    <option value="100" ${m.maxLicenses === 100 ? 'selected' : ''}>100 Keys</option>
+                    <option value="250" ${m.maxLicenses === 250 ? 'selected' : ''}>250 Keys</option>
+                    <option value="500" ${m.maxLicenses === 500 ? 'selected' : ''}>500 Keys</option>
+                    <option value="9999" ${m.maxLicenses === 9999 ? 'selected' : ''}>Unlimited</option>
+                  </select>
+                </div>
+
+                <button onclick="approveMentor('${mid}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                  <span>Approve</span>
+                </button>
+
+                <button onclick="declineMentor('${mid}')" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs flex items-center gap-1 transition-all">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  <span>Decline</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const directoryMentors = state.mentors.filter(m => m.status !== 'pending');
+      const tbody = document.getElementById('approved-mentors-tbody');
+      if (directoryMentors.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No approved or declined mentors yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = directoryMentors.map(m => {
+          const mid = m.uid || m.id;
+          const mEas = state.eas.filter(e => e.mentorId === mid).length;
+          const mKeys = state.keys.filter(k => k.mentorId === mid).length;
+          const statusClass = m.status === 'approved'
+            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+
+          return `
+            <tr>
+              <td class="py-3.5 pr-3">
+                <div class="font-bold text-white">${m.name}</div>
+                <div class="text-[11px] text-slate-400">${m.email}</div>
+              </td>
+              <td class="py-3.5 text-slate-300 font-semibold">Mentor</td>
+              <td class="py-3.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusClass} uppercase">${m.status}</span>
+              </td>
+              <td class="py-3.5">
+                <select onchange="updateMentorQuota('${mid}', this.value)" class="bg-[#070b15] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-white focus:outline-none">
+                  <option value="50" ${m.maxLicenses === 50 ? 'selected' : ''}>50</option>
+                  <option value="100" ${m.maxLicenses === 100 ? 'selected' : ''}>100</option>
+                  <option value="250" ${m.maxLicenses === 250 ? 'selected' : ''}>250</option>
+                  <option value="500" ${m.maxLicenses === 500 ? 'selected' : ''}>500</option>
+                  <option value="9999" ${m.maxLicenses === 9999 ? 'selected' : ''}>Unlimited</option>
+                </select>
+              </td>
+              <td class="py-3.5 font-mono text-slate-300">${mEas} EAs / ${mKeys} Keys</td>
+              <td class="py-3.5 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  ${m.status === 'approved' ? `
+                    <button onclick="openMentorPortalAsApproved('${mid}')" class="px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 font-bold text-[11px]">
+                      Open Portal
+                    </button>
+                    <button onclick="declineMentor('${mid}')" class="px-2.5 py-1.5 rounded-lg glass-pill text-[11px] font-semibold text-rose-400 hover:bg-rose-500/10">
+                      Decline
+                    </button>
+                  ` : `
+                    <button onclick="approveMentor('${mid}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 font-bold text-[11px]">
+                      Approve
+                    </button>
+                  `}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function openMentorPortalAsApproved(mentorUid) {
+      state.activeMentorUid = mentorUid;
+      switchEcosystemView('mentor');
+    }
+
+    async function approveMentor(mentorUid) {
+      if (!state.ownerAuthenticated) return;
+      const mentor = state.mentors.find(m => (m.uid || m.id) === mentorUid);
+      if (!mentor) return;
+      const quotaSelect = document.getElementById('quota-select-' + mentorUid);
+      const maxLicenses = quotaSelect ? (parseInt(quotaSelect.value, 10) || 100) : (mentor.maxLicenses || 100);
+
+      mentor.status = 'approved';
+      mentor.maxLicenses = maxLicenses;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mentorUid), {
+            status: 'approved',
+            maxLicenses
+          });
+        } catch (err) {
+          console.error('Firestore approve error:', err);
+        }
+      }
+      showToast('Mentor Approved', `${mentor.name} is now approved.`, 'success');
+    }
+
+    async function declineMentor(mentorUid) {
+      if (!state.ownerAuthenticated) return;
+      const mentor = state.mentors.find(m => (m.uid || m.id) === mentorUid);
+      if (!mentor) return;
+
+      mentor.status = 'declined';
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mentorUid), {
+            status: 'declined'
+          });
+        } catch (err) {
+          console.error('Firestore decline error:', err);
+        }
+      }
+      showToast('Registration Declined', `${mentor.name} has been declined.`, 'danger');
+    }
+
+    async function updateMentorQuota(mentorUid, val) {
+      if (!state.ownerAuthenticated) return;
+      const mentor = state.mentors.find(m => (m.uid || m.id) === mentorUid);
+      if (!mentor) return;
+      const maxLicenses = parseInt(val, 10) || 100;
+      mentor.maxLicenses = maxLicenses;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mentorUid), {
+            maxLicenses
+          });
+        } catch (err) {
+          console.error('Firestore quota error:', err);
+        }
+      }
+      showToast('Quota Updated', `Max licenses set to ${maxLicenses === 9999 ? 'Unlimited' : maxLicenses}.`, 'success');
+    }
+
+    // --- MENTOR PORTAL LOGIC ---
+    function toggleMentorDrawer(open) {
+      const drawer = document.getElementById('mentor-drawer');
+      const backdrop = document.getElementById('mentor-drawer-backdrop');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('-translate-x-full');
+      } else {
+        backdrop.classList.add('hidden');
+        drawer.classList.add('-translate-x-full');
+      }
+    }
+
+    function navigateMentorTab(tabName) {
+      toggleMentorDrawer(false);
+      document.querySelectorAll('.mentor-tab-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('mtab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.mentor-nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-mtab') === tabName) {
+          btn.className = 'mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-md shadow-blue-600/25 transition-all';
+        } else {
+          btn.className = 'mentor-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/[0.06] transition-all';
+        }
+      });
+
+      renderMentorPortal();
+      lucide.createIcons();
+    }
+
+    function renderMentorPortal() {
+      const mentor = getActiveMentor();
+      const gateEl = document.getElementById('mentor-auth-gate');
+      const bannerEl = document.getElementById('mentor-unapproved-banner');
+      const activeTabEl = document.querySelector('.mentor-tab-section:not(.hidden)') || document.getElementById('mtab-overview');
+
+      if (!mentor) {
+        gateEl.classList.remove('hidden');
+        bannerEl.classList.add('hidden');
+        activeTabEl.classList.add('hidden');
+        document.getElementById('mentor-header-status-pill').textContent = 'Signed Out';
+        document.getElementById('mentor-header-status-pill').className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/[0.06] text-slate-400';
+        document.getElementById('drawer-mentor-name').textContent = 'Not Signed In';
+        document.getElementById('drawer-mentor-email').textContent = 'Sign in with email & password';
+        return;
+      }
+
+      gateEl.classList.add('hidden');
+      const isApproved = mentor.status === 'approved';
+
+      if (!isApproved) {
+        bannerEl.classList.remove('hidden');
+        activeTabEl.classList.add('hidden');
+        const titleEl = document.getElementById('mentor-gate-title');
+        const descEl = document.getElementById('mentor-gate-desc');
+        if (mentor.status === 'declined') {
+          titleEl.textContent = 'Your mentor registration was declined by the Owner';
+          descEl.textContent = 'Your registration was declined by the NOVA X Owner. Contact the Owner if you need further review.';
+        } else {
+          titleEl.textContent = 'Your mentor account is pending Owner approval';
+          descEl.textContent = 'Your registration is awaiting Owner review in the Owner Admin portal. Once approved, you can create EAs, generate keys, and send copy-trade signals.';
+        }
+      } else {
+        bannerEl.classList.add('hidden');
+        activeTabEl.classList.remove('hidden');
+      }
+
+      const headerPill = document.getElementById('mentor-header-status-pill');
+      headerPill.textContent = mentor.status.charAt(0).toUpperCase() + mentor.status.slice(1);
+      headerPill.className = isApproved
+        ? 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
+        : 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+
+      const mid = mentor.uid || mentor.id;
+      document.getElementById('drawer-mentor-avatar').src = mentor.avatar || 'https://placehold.co/80x80/1e293b/60a5fa?text=NX';
+      document.getElementById('drawer-mentor-name').textContent = mentor.name;
+      document.getElementById('drawer-mentor-email').textContent = mentor.email;
+      document.getElementById('overview-mentor-name').textContent = mentor.name;
+
+      const mentorEAs = state.eas.filter(e => e.mentorId === mid);
+      const mentorKeys = state.keys.filter(k => k.mentorId === mid);
+      const activeUsers = mentorKeys.filter(k => k.status === 'Active').length;
+
+      document.getElementById('m-stat-eas').textContent = mentorEAs.length;
+      document.getElementById('m-stat-users').textContent = activeUsers;
+      document.getElementById('m-stat-max').textContent = mentor.maxLicenses === 9999 ? '∞' : (mentor.maxLicenses || 0);
+      document.getElementById('m-stat-keys').textContent = mentorKeys.length;
+
+      const easContainer = document.getElementById('mentor-eas-list');
+      if (mentorEAs.length === 0) {
+        easContainer.innerHTML = `
+          <div class="glass-card rounded-3xl p-8 text-center space-y-2">
+            <p class="text-sm font-bold text-white">No Expert Advisors yet</p>
+            <p class="text-xs text-slate-400">Click "+ New EA" above to create your first trading bot.</p>
+          </div>
+        `;
+      } else {
+        easContainer.innerHTML = mentorEAs.map(ea => {
+          const pairs = Array.isArray(ea.pairs) ? ea.pairs : ['XAUUSD'];
+          const visiblePairs = pairs.slice(0, 5);
+          const extraCount = Math.max(0, pairs.length - 5);
+          return `
+            <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0 mt-0.5">
+                    <i data-lucide="briefcase" class="w-5 h-5"></i>
+                  </div>
+                  <div class="space-y-1">
+                    <h3 class="font-display text-lg font-extrabold text-white uppercase">${ea.name}</h3>
+                    <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">${ea.description}</p>
+                    <div class="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1">
+                      <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                      <span>${ea.created || ''}</span>
+                    </div>
+                  </div>
+                </div>
+                <button onclick="deleteMentorEA('${ea.id}')" class="p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors" title="Delete EA">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                ${visiblePairs.map(p => `<span class="px-3 py-1 rounded-xl bg-[#070b15] border border-white/[0.08] font-mono text-xs font-bold text-slate-200">${p}</span>`).join('')}
+                ${extraCount > 0 ? `<span class="px-3 py-1 rounded-xl bg-blue-500/15 border border-blue-500/30 font-mono text-xs font-bold text-blue-300">+${extraCount}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const gkSelect = document.getElementById('gk-ea-select');
+      gkSelect.innerHTML = mentorEAs.length
+        ? mentorEAs.map(e => `<option value="${e.id}">${e.name}</option>`).join('')
+        : `<option value="">Create an EA first</option>`;
+
+      document.getElementById('ks-total-count').textContent = mentorKeys.length;
+      const ksTbody = document.getElementById('ks-keys-tbody');
+      if (mentorKeys.length === 0) {
+        ksTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No license keys generated yet.</td></tr>`;
+      } else {
+        ksTbody.innerHTML = mentorKeys.map(k => {
+          const eaObj = state.eas.find(e => e.id === k.eaId);
+          const statusStyle = k.status === 'Active'
+            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+          return `
+            <tr>
+              <td class="py-3.5 pr-2">
+                <button onclick="copyText('${k.key}')" class="font-mono font-bold text-white hover:text-blue-400 inline-flex items-center gap-1.5 text-left">
+                  <span>${k.key}</span>
+                  <i data-lucide="copy" class="w-3 h-3 text-slate-500"></i>
+                </button>
+              </td>
+              <td class="py-3.5 text-slate-200 font-semibold">${k.user}</td>
+              <td class="py-3.5 text-slate-300">${eaObj ? eaObj.name : 'EA'}</td>
+              <td class="py-3.5 text-slate-400">${k.plan}</td>
+              <td class="py-3.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusStyle}">${k.status}</span></td>
+              <td class="py-3.5 text-right">
+                <button onclick="toggleMentorKeyStatus('${k.id}')" class="px-2.5 py-1 rounded-lg glass-pill text-[11px] font-semibold ${k.status === 'Active' ? 'text-rose-400' : 'text-emerald-400'}">
+                  ${k.status === 'Active' ? 'Revoke' : 'Restore'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const stEaSelect = document.getElementById('st-ea-select');
+      const prevStEa = stEaSelect.value;
+      stEaSelect.innerHTML = `<option value="">Select EA</option>` + mentorEAs.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+      if (mentorEAs.some(e => e.id === prevStEa)) {
+        stEaSelect.value = prevStEa;
+      } else if (mentorEAs[0]) {
+        stEaSelect.value = mentorEAs[0].id;
+      }
+      updateSendTradeSymbols();
+
+      const mentorSignals = state.signals.filter(s => s.mentorId === mid);
+      const recentCmdsEl = document.getElementById('st-recent-commands');
+      if (mentorSignals.length === 0) {
+        recentCmdsEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">No trades yet</div>`;
+      } else {
+        recentCmdsEl.innerHTML = mentorSignals.map(sig => `
+          <div class="p-3 rounded-2xl bg-[#070b15] border border-white/[0.07] flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2 py-0.5 rounded-lg font-extrabold text-[10px] ${sig.direction === 'BUY' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${sig.direction}</span>
+              <div>
+                <div class="font-mono font-bold text-white">${sig.symbol} <span class="text-slate-400 font-normal">• ${sig.lot} lot</span></div>
+                <div class="text-[11px] text-slate-500">${sig.eaName} • SL: ${sig.sl || 'None'} • TP: ${sig.tp || 'None'}</div>
+              </div>
+            </div>
+            <span class="text-[11px] font-mono text-slate-500">${sig.time || ''}</span>
+          </div>
+        `).join('');
+      }
+
+      const stCfg = mentor.store || {};
+      const storeEaSelect = document.getElementById('store-ea-select');
+      storeEaSelect.innerHTML = mentorEAs.length
+        ? mentorEAs.map(e => `<option value="${e.id}" ${stCfg.eaId === e.id ? 'selected' : ''}>${e.name}</option>`).join('')
+        : `<option value="">No EA created yet</option>`;
+
+      document.getElementById('store-thumb-img').src = stCfg.coverUrl || 'https://placehold.co/160x160/1e1b4b/f43f5e?text=NOVA+X';
+      document.getElementById('store-image-url').value = stCfg.coverUrl || '';
+      document.getElementById('store-price-input').value = stCfg.price || 55;
+      document.getElementById('store-currency-select').value = stCfg.currency || 'USD';
+      document.getElementById('store-whatsapp-input').value = stCfg.whatsapp || '';
+      document.getElementById('store-paypal-input').value = stCfg.paypal || '';
+      document.getElementById('store-tiktok-input').value = stCfg.tiktok || '';
+      updateStorePreview();
+
+      document.getElementById('settings-avatar-img').src = mentor.avatar || 'https://placehold.co/120x120/2a0814/f43f5e?text=NX';
+      document.getElementById('settings-display-name').textContent = mentor.name;
+      document.getElementById('settings-fullname-input').value = mentor.name;
+      document.getElementById('settings-email-input').value = mentor.email;
+      document.getElementById('settings-account-status').textContent = mentor.status.charAt(0).toUpperCase() + mentor.status.slice(1);
+      document.getElementById('settings-account-status').className = isApproved ? 'font-bold text-emerald-400' : 'font-bold text-amber-400';
+      document.getElementById('settings-account-since').textContent = mentor.since || '';
+      document.getElementById('settings-anim-toggle').textContent = `Animation: ${mentor.animationEnabled ? 'On' : 'Off'}`;
+      document.getElementById('settings-anim-label').textContent = mentor.animationFileName || 'Add video';
+    }
+
+    function toggleNewEAForm(forceState) {
+      const form = document.getElementById('new-ea-form');
+      if (typeof forceState === 'boolean') {
+        form.classList.toggle('hidden', !forceState);
+      } else {
+        form.classList.toggle('hidden');
+      }
+    }
+
+    function togglePairPill(btn, pair) {
+      const active = btn.classList.contains('bg-blue-600');
+      if (active) {
+        btn.className = 'pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-[#070b15] text-slate-400 border border-white/10';
+      } else {
+        btn.className = 'pair-pill px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-blue-600 text-white border border-blue-500';
+      }
+    }
+
+    async function handleCreateEA(e) {
+      e.preventDefault();
+      const mentor = getActiveMentor();
+      if (!mentor || mentor.status !== 'approved') {
+        showToast('Approval Required', 'Owner Admin must approve your mentor account first.', 'warning');
+        return;
+      }
+
+      const mid = mentor.uid || mentor.id;
+      const name = document.getElementById('ea-input-name').value.trim();
+      const description = document.getElementById('ea-input-desc').value.trim();
+      const selectedPills = Array.from(document.querySelectorAll('#ea-pair-selector .pair-pill.bg-blue-600')).map(b => b.textContent.trim());
+      const pairs = selectedPills.length > 0 ? selectedPills : ['XAUUSD'];
+      const eaId = 'ea-' + Date.now();
+
+      const eaDoc = {
+        id: eaId,
+        mentorId: mid,
+        name,
+        description,
+        created: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        pairs
+      };
+
+      state.eas.push(eaDoc);
+      if (!mentor.store || !mentor.store.eaId) {
+        mentor.store = { ...(mentor.store || {}), eaId };
+      }
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'eas', eaId), eaDoc);
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mid), { 'store.eaId': eaId });
+        } catch (err) {
+          console.error('Firestore EA write error:', err);
+        }
+      }
+
+      document.getElementById('ea-input-name').value = '';
+      document.getElementById('ea-input-desc').value = '';
+      toggleNewEAForm(false);
+      showToast('EA Created', `${name} is ready for licensing and signals.`, 'success');
+    }
+
+    async function deleteMentorEA(eaId) {
+      state.eas = state.eas.filter(e => e.id !== eaId);
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'eas', eaId));
+        } catch (err) {
+          console.error('Firestore EA delete error:', err);
+        }
+      }
+      showToast('EA Removed', 'Expert Advisor deleted.', 'warning');
+    }
+
+    function selectKeyPlan(plan) {
+      state.selectedKeyPlan = plan;
+      document.querySelectorAll('.kplan-btn').forEach(btn => {
+        if (btn.getAttribute('data-kplan') === plan) {
+          btn.className = 'kplan-btn py-3 px-3 rounded-xl border border-blue-500 bg-blue-600/20 text-xs font-bold text-blue-300';
+        } else {
+          btn.className = 'kplan-btn py-3 px-3 rounded-xl border border-white/10 bg-[#070b15] text-xs font-bold text-slate-300';
+        }
+      });
+    }
+
+    async function handleMentorGenerateKey(e) {
+      e.preventDefault();
+      const mentor = getActiveMentor();
+      if (!mentor || mentor.status !== 'approved') {
+        showToast('Approval Required', 'Owner Admin must approve your account before issuing keys.', 'warning');
+        return;
+      }
+
+      const mid = mentor.uid || mentor.id;
+      const currentKeysCount = state.keys.filter(k => k.mentorId === mid).length;
+      if (currentKeysCount >= (mentor.maxLicenses || 100)) {
+        showToast('License Quota Reached', `You have reached your limit of ${mentor.maxLicenses} keys.`, 'danger');
+        return;
+      }
+
+      const eaId = document.getElementById('gk-ea-select').value;
+      const user = document.getElementById('gk-user-input').value.trim();
+      if (!eaId) {
+        showToast('Create an EA First', 'Create an Expert Advisor before generating keys.', 'warning');
+        return;
+      }
+
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      const keyCode = `${seg()}-${seg()}-${seg()}`;
+      const docId = 'key-' + Date.now();
+
+      const keyDoc = {
+        id: docId,
+        mentorId: mid,
+        eaId,
+        key: keyCode,
+        user,
+        plan: state.selectedKeyPlan,
+        status: 'Active',
+        boundDevice: null
+      };
+
+      state.keys.push(keyDoc);
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'licenses', docId), keyDoc);
+        } catch (err) {
+          console.error('Firestore key write error:', err);
+        }
+      }
+
+      document.getElementById('gk-user-input').value = '';
+      document.getElementById('gk-result-code').textContent = keyCode;
+      document.getElementById('gk-result-plan').textContent = state.selectedKeyPlan;
+      document.getElementById('gk-result-box').classList.remove('hidden');
+      showToast('License Key Generated', `Issued ${keyCode} to ${user}.`, 'success');
+    }
+
+    async function toggleMentorKeyStatus(keyId) {
+      const keyObj = state.keys.find(k => k.id === keyId);
+      if (!keyObj) return;
+      const nextStatus = keyObj.status === 'Active' ? 'Revoked' : 'Active';
+      keyObj.status = nextStatus;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'licenses', keyId), {
+            status: nextStatus
+          });
+        } catch (err) {
+          console.error('Firestore key status error:', err);
+        }
+      }
+      showToast('Key Updated', `${keyObj.key} is now ${nextStatus}.`, nextStatus === 'Active' ? 'success' : 'warning');
+    }
+
+    function updateSendTradeSymbols() {
+      const eaId = document.getElementById('st-ea-select').value;
+      const ea = state.eas.find(e => e.id === eaId);
+      const symSelect = document.getElementById('st-symbol-select');
+      const prev = symSelect.value;
+
+      if (!ea || !Array.isArray(ea.pairs)) {
+        symSelect.innerHTML = `<option value="">Select Symbol</option>`;
+        return;
+      }
+
+      symSelect.innerHTML = `<option value="">Select Symbol</option>` + ea.pairs.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (ea.pairs.includes(prev)) symSelect.value = prev;
+    }
+
+    function selectTradeDirection(dir) {
+      state.selectedTradeDirection = dir;
+      const buyBtn = document.getElementById('st-dir-buy');
+      const sellBtn = document.getElementById('st-dir-sell');
+      const submitBtn = document.getElementById('st-submit-btn');
+      const submitLabel = document.getElementById('st-submit-label');
+
+      if (dir === 'BUY') {
+        buyBtn.className = 'py-6 rounded-2xl border-2 border-emerald-500 bg-emerald-500/15 flex flex-col items-center justify-center gap-1.5 text-emerald-300 transition-all';
+        sellBtn.className = 'py-6 rounded-2xl border border-white/10 bg-[#070b15] flex flex-col items-center justify-center gap-1.5 text-slate-400 transition-all';
+        submitBtn.className = 'w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 transition-all';
+        submitLabel.textContent = 'Send BUY Signal';
+      } else {
+        sellBtn.className = 'py-6 rounded-2xl border-2 border-rose-500 bg-rose-500/15 flex flex-col items-center justify-center gap-1.5 text-rose-300 transition-all';
+        buyBtn.className = 'py-6 rounded-2xl border border-white/10 bg-[#070b15] flex flex-col items-center justify-center gap-1.5 text-slate-400 transition-all';
+        submitBtn.className = 'w-full py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-600/25 transition-all';
+        submitLabel.textContent = 'Send SELL Signal';
+      }
+    }
+
+    async function handleSendTradeCommand() {
+      const mentor = getActiveMentor();
+      if (!mentor || mentor.status !== 'approved') {
+        showToast('Approval Required', 'Owner Admin must approve your mentor account first.', 'warning');
+        return;
+      }
+
+      const eaId = document.getElementById('st-ea-select').value;
+      const symbol = document.getElementById('st-symbol-select').value;
+      const direction = state.selectedTradeDirection;
+      const lot = document.getElementById('st-lot-input').value || '0.01';
+      const sl = document.getElementById('st-sl-input').value.trim();
+      const tp = document.getElementById('st-tp-input').value.trim();
+
+      if (!eaId || !symbol || !direction) {
+        showToast('Complete Trade Details', 'Select an EA, Symbol, and BUY or SELL direction.', 'warning');
+        return;
+      }
+
+      const mid = mentor.uid || mentor.id;
+      const eaObj = state.eas.find(e => e.id === eaId);
+      const sigId = 'sig-' + Date.now();
+
+      const sigDoc = {
+        id: sigId,
+        mentorId: mid,
+        eaId,
+        eaName: eaObj ? eaObj.name : 'EA',
+        symbol,
+        direction,
+        lot,
+        sl,
+        tp,
+        timestamp: Date.now(),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.signals.unshift(sigDoc);
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'signals', sigId), sigDoc);
+        } catch (err) {
+          console.error('Firestore signal write error:', err);
+        }
+      }
+
+      document.getElementById('st-sl-input').value = '';
+      document.getElementById('st-tp-input').value = '';
+      showToast('Signal Broadcasted', `${direction} ${symbol} (${lot} lot) sent to clients.`, 'success');
+    }
+
+    function setStorePresetImg(url) {
+      document.getElementById('store-image-url').value = url;
+      updateStorePreview();
+    }
+
+    function updateStorePreview() {
+      const mentor = getActiveMentor();
+      const eaId = document.getElementById('store-ea-select').value;
+      const ea = state.eas.find(e => e.id === eaId);
+      const coverUrl = document.getElementById('store-image-url').value.trim() || 'https://placehold.co/600x400/2a0814/f43f5e?text=NOVA+X+EA';
+      const price = document.getElementById('store-price-input').value || '55';
+      const currency = document.getElementById('store-currency-select').value || 'USD';
+
+      document.getElementById('store-thumb-img').src = coverUrl;
+      document.getElementById('preview-store-cover').src = coverUrl;
+      document.getElementById('preview-store-mentor').textContent = mentor ? mentor.name : 'Mentor';
+      document.getElementById('preview-store-ea').textContent = ea ? ea.name : 'YOUR ROBOT';
+      document.getElementById('preview-store-price').textContent = price;
+      document.getElementById('preview-store-currency').textContent = currency;
+      document.getElementById('preview-store-desc').textContent = ea ? ea.description : 'Automated MT4/MT5 strategy.';
+    }
+
+    async function handleSaveStore(e) {
+      e.preventDefault();
+      const mentor = getActiveMentor();
+      if (!mentor || mentor.status !== 'approved') {
+        showToast('Approval Required', 'Your mentor account must be approved first.', 'warning');
+        return;
+      }
+
+      const mid = mentor.uid || mentor.id;
+      const storePayload = {
+        eaId: document.getElementById('store-ea-select').value,
+        coverUrl: document.getElementById('store-image-url').value.trim(),
+        price: document.getElementById('store-price-input').value,
+        currency: document.getElementById('store-currency-select').value,
+        whatsapp: document.getElementById('store-whatsapp-input').value.trim(),
+        paypal: document.getElementById('store-paypal-input').value.trim(),
+        tiktok: document.getElementById('store-tiktok-input').value.trim()
+      };
+
+      mentor.store = storePayload;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mid), {
+            store: storePayload
+          });
+        } catch (err) {
+          console.error('Firestore store error:', err);
+        }
+      }
+      showToast('Storefront Saved', 'Your public robot page has been updated.', 'success');
+    }
+
+    function copyStoreShareLink() {
+      const mentor = getActiveMentor();
+      if (!mentor) return;
+      const slug = mentor.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      copyText(`https://novax-cloud.app/store/${slug}`);
+    }
+
+    async function handleAnimationVideoSelect(input) {
+      if (!input.files || !input.files[0]) return;
+      const mentor = getActiveMentor();
+      if (!mentor) return;
+      const mid = mentor.uid || mentor.id;
+      mentor.animationFileName = input.files[0].name;
+      mentor.animationEnabled = true;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mid), {
+            animationFileName: mentor.animationFileName,
+            animationEnabled: true
+          });
+        } catch (err) {}
+      }
+      showToast('Animation Enabled', `${input.files[0].name} saved.`, 'success');
+    }
+
+    async function toggleAnimationActive() {
+      const mentor = getActiveMentor();
+      if (!mentor) return;
+      const mid = mentor.uid || mentor.id;
+      mentor.animationEnabled = !mentor.animationEnabled;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mid), {
+            animationEnabled: mentor.animationEnabled
+          });
+        } catch (err) {}
+      }
+    }
+
+    async function handleSaveMentorSettings(e) {
+      e.preventDefault();
+      const mentor = getActiveMentor();
+      if (!mentor) return;
+      const mid = mentor.uid || mentor.id;
+      const nextName = document.getElementById('settings-fullname-input').value.trim() || mentor.name;
+      mentor.name = nextName;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mentors', mid), {
+            name: nextName
+          });
+        } catch (err) {}
+      }
+      showToast('Profile Updated', 'Saved.', 'success');
+    }
+
+    // --- VIEW 4: NOVA X CLIENT APP ---
+    function renderClientApp() {
+      const activeKeys = state.keys.filter(k => {
+        const m = state.mentors.find(item => (item.uid || item.id) === k.mentorId);
+        return k.status === 'Active' && m && m.status === 'approved';
+      });
+
+      const helperContainer = document.getElementById('client-helper-keys');
+      helperContainer.innerHTML = activeKeys.length
+        ? activeKeys.map(k => `
+            <button type="button" onclick="document.getElementById('client-key-input').value='${k.key}'" class="px-2.5 py-1 rounded-lg bg-[#070b15] border border-blue-500/30 font-mono text-[11px] font-bold text-blue-300 hover:bg-blue-600/20">
+              ${k.key} (${k.user})
+            </button>
+          `).join('')
+        : `<span class="text-[11px] text-slate-400">No active keys from approved mentors yet.</span>`;
+
+      const lic = state.keys.find(k => k.key === state.clientSession.activatedKey && k.status === 'Active');
+      const mentor = lic ? state.mentors.find(m => (m.uid || m.id) === lic.mentorId && m.status === 'approved') : null;
+      const ea = lic ? state.eas.find(e => e.id === lic.eaId) : null;
+
+      const lockedView = document.getElementById('client-locked-view');
+      const unlockedView = document.getElementById('client-unlocked-view');
+      const topPill = document.getElementById('client-status-pill');
+      const topSub = document.getElementById('client-top-sub');
+
+      if (!lic || !mentor) {
+        lockedView.classList.remove('hidden');
+        unlockedView.classList.add('hidden');
+        topPill.textContent = 'LOCKED';
+        topPill.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-white/[0.06] text-slate-400';
+        topSub.textContent = 'iOS / Android Companion';
+        return;
+      }
+
+      lockedView.classList.add('hidden');
+      unlockedView.classList.remove('hidden');
+      topPill.textContent = 'LICENSED';
+      topPill.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      topSub.textContent = `Device Key: ${lic.key}`;
+
+      document.getElementById('client-mentor-avatar').src = mentor.avatar || 'https://placehold.co/80x80/1e293b/60a5fa?text=NX';
+      document.getElementById('client-ea-title').textContent = ea ? ea.name : 'NOVA X BOT';
+      document.getElementById('client-mentor-label').textContent = `by ${mentor.name} • ${lic.plan}`;
+      document.getElementById('client-animation-box').classList.toggle('hidden', !mentor.animationEnabled);
+
+      const stateBadge = document.getElementById('client-bot-state-badge');
+      const toggleBtn = document.getElementById('client-bot-toggle-btn');
+      if (state.clientSession.robotOn) {
+        stateBadge.textContent = 'RUNNING';
+        stateBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        toggleBtn.textContent = 'Turn OFF';
+        toggleBtn.className = 'px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition-all';
+      } else {
+        stateBadge.textContent = 'OFF';
+        stateBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/[0.06] text-slate-400';
+        toggleBtn.textContent = 'Turn ON';
+        toggleBtn.className = 'px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all';
+      }
+
+      const mtBadge = document.getElementById('client-mt-badge');
+      const mtForm = document.getElementById('client-mt-form');
+      const mtConn = document.getElementById('client-mt-connected');
+      if (state.clientSession.mtAccount) {
+        mtBadge.textContent = 'Connected';
+        mtBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        mtForm.classList.add('hidden');
+        mtConn.classList.remove('hidden');
+        document.getElementById('client-mt-summary').textContent = `${state.clientSession.mtAccount.server} • #${state.clientSession.mtAccount.login}`;
+      } else {
+        mtBadge.textContent = 'Not Linked';
+        mtBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/[0.06] text-slate-400';
+        mtForm.classList.remove('hidden');
+        mtConn.classList.add('hidden');
+      }
+
+      const eaSignals = state.signals.filter(s => s.eaId === lic.eaId);
+      document.getElementById('client-signals-count').textContent = `${eaSignals.length} Signal${eaSignals.length === 1 ? '' : 's'}`;
+      const feedEl = document.getElementById('client-signals-feed');
+
+      if (eaSignals.length === 0) {
+        feedEl.innerHTML = `
+          <div class="p-4 rounded-2xl bg-[#070b15]/70 border border-dashed border-white/10 text-center text-xs text-slate-500">
+            Waiting for copy-trade commands from ${mentor.name}'s Send Trade terminal...
+          </div>
+        `;
+      } else {
+        feedEl.innerHTML = eaSignals.map(s => {
+          const isExecuted = state.clientSession.robotOn && state.clientSession.mtAccount;
+          return `
+            <div class="p-3.5 rounded-2xl bg-[#070b15] border border-white/[0.08] flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-extrabold text-xs text-white">${s.symbol}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${s.direction === 'BUY' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${s.direction}</span>
+                  <span class="font-mono text-[11px] text-slate-400">${s.lot} lot</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5 font-mono">SL: ${s.sl || 'Auto'} • TP: ${s.tp || 'Auto'} • ${s.time || ''}</div>
+              </div>
+              <span class="text-[10px] font-extrabold ${isExecuted ? 'text-emerald-400' : 'text-amber-400'}">
+                ${isExecuted ? 'EXECUTED' : 'QUEUED'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function handleClientActivateKey(e) {
+      e.preventDefault();
+      const inputVal = document.getElementById('client-key-input').value.trim().toUpperCase();
+      const lic = state.keys.find(k => k.key === inputVal);
+      if (!lic) {
+        showToast('Invalid Key', 'License key not found.', 'danger');
+        return;
+      }
+      if (lic.status !== 'Active') {
+        showToast('Key Revoked', 'This license key is not active.', 'danger');
+        return;
+      }
+      const mentor = state.mentors.find(m => (m.uid || m.id) === lic.mentorId);
+      if (!mentor || mentor.status !== 'approved') {
+        showToast('Mentor Not Approved', 'The issuing mentor is not approved.', 'warning');
+        return;
+      }
+
+      const deviceId = currentAuthUser ? currentAuthUser.uid : 'client-device';
+      lic.boundDevice = deviceId;
+      state.clientSession.activatedKey = lic.key;
+      savePreviewState();
+      renderAll();
+
+      if (isFirebaseReady && db) {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'licenses', lic.id), {
+            boundDevice: deviceId
+          });
+        } catch (err) {}
+      }
+      showToast('Device Bound & Activated', `Unlocked ${mentor.name}'s strategy.`, 'success');
+    }
+
+    function handleClientDeactivate() {
+      state.clientSession.activatedKey = null;
+      state.clientSession.robotOn = false;
+      renderAll();
+    }
+
+    function handleConnectClientMT(e) {
+      e.preventDefault();
+      const server = document.getElementById('client-mt-server').value.trim();
+      const login = document.getElementById('client-mt-login').value.trim();
+      state.clientSession.mtAccount = { server, login };
+      renderAll();
+      showToast('Broker Connected', `Linked #${login} on ${server}.`, 'success');
+    }
+
+    function disconnectClientMT() {
+      state.clientSession.mtAccount = null;
+      state.clientSession.robotOn = false;
+      renderAll();
+      showToast('Broker Unlinked', 'Terminal disconnected.', 'warning');
+    }
+
+    function toggleClientRobot() {
+      if (!state.clientSession.mtAccount) {
+        showToast('Link MT4/MT5 First', 'Connect your broker account before turning the robot ON.', 'warning');
+        return;
+      }
+      state.clientSession.robotOn = !state.clientSession.robotOn;
+      renderAll();
+      showToast(
+        state.clientSession.robotOn ? 'Robot Started' : 'Robot Paused',
+        state.clientSession.robotOn ? 'Auto-executing copy-trade signals.' : 'Auto-execution paused.',
+        state.clientSession.robotOn ? 'success' : 'warning'
+      );
+    }
+
+    // Expose inline event handlers to window for module script compatibility
+    Object.assign(window, {
+      openFirebaseConfigModal,
+      closeFirebaseConfigModal,
+      handleSaveFirebaseConfig,
+      copyMql5Bridge,
+      copyText,
+      switchEcosystemView,
+      toggleFaq,
+      openMentorRegisterModal,
+      closeBecomeMentorModal,
+      handleApplyAsMentor,
+      openSignInModal,
+      closeSignInModal,
+      switchLoginRoleTab,
+      handleMentorPasswordLogin,
+      handleOwnerModalLogin,
+      handleOwnerInlineLogin,
+      logoutOwner,
+      logoutMentorSession,
+      openMentorPortalAsApproved,
+      approveMentor,
+      declineMentor,
+      updateMentorQuota,
+      toggleMentorDrawer,
+      navigateMentorTab,
+      toggleNewEAForm,
+      togglePairPill,
+      handleCreateEA,
+      deleteMentorEA,
+      selectKeyPlan,
+      handleMentorGenerateKey,
+      toggleMentorKeyStatus,
+      updateSendTradeSymbols,
+      selectTradeDirection,
+      handleSendTradeCommand,
+      setStorePresetImg,
+      updateStorePreview,
+      handleSaveStore,
+      copyStoreShareLink,
+      handleAnimationVideoSelect,
+      toggleAnimationActive,
+      handleSaveMentorSettings,
+      handleClientActivateKey,
+      handleClientDeactivate,
+      handleConnectClientMT,
+      disconnectClientMT,
+      toggleClientRobot
+    });
+  </script>
+</body>
+</html>
+```
